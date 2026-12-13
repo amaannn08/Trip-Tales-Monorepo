@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Trip Tales",
+    "slug": "trip-tales",
+    "scheme": "triptales",
+    "version": "0.1.0",
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-image-picker",
+      "expo-sqlite"
+    ],
+    "android": { "package": "app.triptales.mobile" },
+    "ios": { "bundleIdentifier": "app.triptales.mobile" }
+  }
+}

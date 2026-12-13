@@ -530,7 +530,7 @@ article {
     serif;
   margin: 0;
 }
-.adventure p {
+.site .adventure p {
   color: #e3f3ee;
   margin: 6px 0 20px;
 }
@@ -719,5 +719,21 @@ a:nth-child(3n + 1) .avatar {
   }
   .thread {
     padding-left: 7px !important;
+  }
+}
+.print {
+  display: none;
+}
+@media print {
+  .site header,
+  .site nav,
+  .sidebar,
+  .rail,
+  .workspace .wrap > *:not(.print) {
+    display: none !important;
+  }
+  .workspace .wrap .print,
+  .site .workspace {
+    display: block !important;
   }
 }

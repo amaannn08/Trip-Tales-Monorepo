@@ -1,3 +1,6 @@
+import { plans } from "@/features/planning";
+import { chat } from "@/features/assistant";
+import { weather, compare, locations, route } from "@/features/travel";
 import {
   social,
   directory,
@@ -78,6 +81,10 @@ async function dispatch(request: NextRequest, parts: string[]) {
     const item = (await stories([story]))[0];
     if (item) return item;
   }
+  if (method === "GET" && resource === "destinations")
+    return locations(nextUrl.searchParams.get("q"));
+  if (method === "GET" && resource === "travel" && id === "weather")
+    return weather(nextUrl.searchParams.get("place"));
   const user = await currentUser();
   if (!user) throw new ApiError("Sign in to continue.", 401);
   if (parts.join("/") === "me/posts" && method === "GET")
@@ -95,6 +102,16 @@ async function dispatch(request: NextRequest, parts: string[]) {
       : z
           .record(z.string(), z.unknown())
           .parse(await request.json().catch(() => null));
+  if (resource === "conversations")
+    return (
+      (await chat(user.id, method, id, operation, body, request.signal)) ?? {}
+    );
+  if (resource === "itineraries")
+    return (await plans(user.id, method, id, operation, body)) ?? {};
+  if (resource === "travel" && method === "POST")
+    return id === "routes"
+      ? route(body.origin, body.destination)
+      : compare(id, body);
   if (
     resource !== "posts" ||
     ["vote", "comments", "save", "report", "moderate", "poll"].includes(

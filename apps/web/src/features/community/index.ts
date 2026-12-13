@@ -138,7 +138,9 @@ export async function discussion(id: string, viewer?: string) {
   const rows = await checked(
     db
       .from("comments")
-      .select("*,profiles!comments_author_id_fkey(username,display_name),comment_votes(user_id,value)")
+      .select(
+        "*,profiles!comments_author_id_fkey(username,display_name),comment_votes(user_id,value)",
+      )
       .eq("post_id", id)
       .order("created_at"),
   );
@@ -255,12 +257,10 @@ export async function social(
     if (group?.owner_id !== uid || target === uid)
       throw new ApiError("Owner access required", 403);
     return checked(
-      db
-        .from("members")
-        .upsert({
-          ...row,
-          role: z.enum(["member", "moderator", "banned"]).parse(b.role),
-        }),
+      db.from("members").upsert({
+        ...row,
+        role: z.enum(["member", "moderator", "banned"]).parse(b.role),
+      }),
     );
   }
   if (kind !== "posts" && kind !== "comments")
@@ -295,14 +295,12 @@ export async function social(
     throw new ApiError("You are suspended from this community.", 403);
   if (action === "report")
     return checked(
-      db
-        .from("reports")
-        .insert({
-          reporter: uid,
-          post_id: post.id,
-          comment_id: comment?.id,
-          reason: text.parse(b.reason),
-        }),
+      db.from("reports").insert({
+        reporter: uid,
+        post_id: post.id,
+        comment_id: comment?.id,
+        reason: text.parse(b.reason),
+      }),
     );
   if (action === "moderate") {
     if (!["owner", "moderator"].includes(role) && !isAdmin(uid))
