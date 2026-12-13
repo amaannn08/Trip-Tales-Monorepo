@@ -64,6 +64,17 @@ export function Detail({ item }: { item: Story }) {
           </a>
         ))}
       </div>
+      {item.extras?.days?.map((day, i) => (
+        <p key={i}>
+          <strong>Day {i + 1}</strong> {day}
+        </p>
+      ))}
+      {item.extras?.expenses?.map((e, i) => (
+        <p key={i}>
+          {e.label} · {item.currency} {e.amount} / {e.scope}{" "}
+          {e.estimated ? "(estimate)" : ""}
+        </p>
+      ))}
     </article>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { draft, published, currencies, groups, type Story } from "./schema";
+import { postTypes } from "./schema";
 import { compress } from "../media/upload";
 import { Detail } from "./detail";
 async function api(path: string, method = "GET", body?: unknown) {
@@ -17,6 +18,20 @@ async function api(path: string, method = "GET", body?: unknown) {
 }
 export function Editor({ item }: { item?: Story }) {
   const router = useRouter();
+  const [groupsList, setGroupsList] = useState<
+    { slug: string; name: string }[]
+  >([]);
+  const [type, setType] = useState<string>(item?.post_type || "Experience");
+  const [expenses, setExpenses] = useState(item?.extras?.expenses || []);
+  useEffect(() => {
+    fetch("/api/v1/communities")
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data)) setGroupsList(data);
+      })
+      .catch(() => {});
+  }, []);
+
   const ref = useRef<HTMLFormElement>(null);
   const [post, setPost] = useState(item);
   const [preview, setPreview] = useState<Story>();
@@ -52,6 +67,17 @@ export function Editor({ item }: { item?: Story }) {
           value ||
           (["title", "description", "destination"].includes(key) ? "" : null);
     }
+    const lines = (key: string) =>
+      String(data[key] || "")
+        .split("\n")
+        .map((v) => v.trim())
+        .filter(Boolean);
+    fields.extras = {
+      days: lines("days"),
+      options: lines("options"),
+      expenses,
+    };
+    if (!groupsList.length) fields.community = item?.community ?? null;
     const parsed = (full ? published : draft).safeParse(fields);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
@@ -130,6 +156,145 @@ export function Editor({ item }: { item?: Story }) {
         }}
       >
         <fieldset disabled={busy}>
+          <div className="fields">
+            <label>
+              Post type
+              <select
+                name="post_type"
+                value={type}
+                onChange={(e) => setType(e.target.value)}
+              >
+                {postTypes.map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Community
+              <select
+                key={groupsList.length}
+                name="community"
+                defaultValue={
+                  item?.community ||
+                  (typeof window !== "undefined"
+                    ? new URLSearchParams(location.search).get("community")
+                    : "") ||
+                  ""
+                }
+              >
+                <option value="">Personal post</option>
+                {groupsList.map((g) => (
+                  <option key={g.slug} value={g.slug}>
+                    t/{g.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Flair
+              <input
+                name="flair"
+                maxLength={40}
+                defaultValue={item?.flair || ""}
+              />
+            </label>
+          </div>
+          {type === "Poll" && (
+            <label>
+              Poll options, one per line
+              <textarea
+                name="options"
+                defaultValue={item?.extras?.options?.join("\n")}
+              />
+            </label>
+          )}
+          <details open={type === "Itinerary"}>
+            <summary>Daily plan and expenses</summary>
+            <label>
+              One day per line
+              <textarea
+                name="days"
+                defaultValue={item?.extras?.days?.join("\n")}
+              />
+            </label>
+            {expenses.map((expense, i) => (
+              <div className="fields" key={i}>
+                <input
+                  placeholder="Expense"
+                  value={expense.label}
+                  onChange={(e) =>
+                    setExpenses(
+                      expenses.map((v, j) =>
+                        j === i ? { ...v, label: e.target.value } : v,
+                      ),
+                    )
+                  }
+                />
+                <input
+                  aria-label="Amount"
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={expense.amount}
+                  onChange={(e) =>
+                    setExpenses(
+                      expenses.map((v, j) =>
+                        j === i ? { ...v, amount: +e.target.value } : v,
+                      ),
+                    )
+                  }
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpenses(
+                      expenses.map((v, j) =>
+                        j === i
+                          ? {
+                              ...v,
+                              scope: v.scope === "group" ? "person" : "group",
+                            }
+                          : v,
+                      ),
+                    )
+                  }
+                >
+                  Per {expense.scope}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpenses(
+                      expenses.map((v, j) =>
+                        j === i ? { ...v, estimated: !v.estimated } : v,
+                      ),
+                    )
+                  }
+                >
+                  {expense.estimated ? "Estimated" : "Paid"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpenses(expenses.filter((_, j) => j !== i))
+                  }
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() =>
+                setExpenses([
+                  ...expenses,
+                  { label: "", amount: 0, scope: "person", estimated: false },
+                ])
+              }
+            >
+              + Add expense
+            </button>
+          </details>
           <label>
             Title
             <input

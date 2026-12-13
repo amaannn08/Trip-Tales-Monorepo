@@ -73,3 +73,27 @@ See CONTRIBUTING.md for pull requests. Mountain photograph from [Start Bootstrap
 If Auth logs show HTTP 400 for email templates, include supabase_kong_trip-tales, supabase_auth_trip-tales, supabase_storage_trip-tales, supabase_rest_trip-tales and supabase_inbucket_trip-tales in Docker's client proxy noProxy list alongside localhost and 127.0.0.1. Recreate the local containers with the updated Docker configuration. Ensure the template HTML files are readable inside Kong.
 
 Some cloud Docker environments proxy the Auth container's own loopback wget health check. If Docker reports 403 for that check, run `pnpm supabase:start --ignore-health-check` and verify the API and mail flow independently with the browser tests. A running container alone cannot confirm email delivery.
+
+## Community and trip planning
+
+For an existing local installation run `pnpm exec supabase migration up --local` before starting Next.js. Back up a hosted database and test migrations in staging before deploying the matching web build. Configure ADMIN_USER_IDS with comma-separated Supabase user UUIDs for site moderation. Keep privileged keys on the server.
+
+- Visit /settings to edit a profile, /communities to join or create groups and /saved to revisit bookmarks. Test reports and moderation with separate accounts.
+- Use /plan to create an estimated itinerary. Invite collaborators by username. Anyone with a public share link can read that plan until revocation. Verify dates, transfer times and estimates independently before booking.
+- Use /ask for trip questions. For generation, install Ollama on the web server's machine, run `ollama pull qwen3:4b` and ensure Ollama is serving on port 11434. Test with the model offline to see retrieval fallback. E5 remains the search encoder. See [training guide](ml/README.md).
+- On Vercel, localhost cannot reach a laptop. Use a secured reachable inference gateway or leave generation unavailable. Never expose an unauthenticated Ollama port. Enabling hosted fallback sends prompt context including history and tool results to that provider. Before enabling, review privacy terms, disclose processing to users and set spend limits. Configure all AI_FALLBACK_* fields with an OpenAI-compatible base URL including /v1.
+- Weather and location lookups use Open-Meteo. Configure OSRM_URL for routing. Check service terms and quotas before public use.
+
+### Optional comparison providers
+
+Without credentials /travel links out to MakeMyTrip, IRCTC and redBus. Those links open provider sites and do not imply inventory access. For live comparisons supply your own authorized HTTPS adapter in the server environment, for example
+
+```json
+[{"endpoint":"https://partner.example/search","token":"replace-me","categories":["hotels","flights","trains","buses"],"hosts":["book.example"]}]
+```
+
+Set TRAVEL_PROVIDERS to the JSON array. Each matching adapter receives a bearer-authenticated POST with category, origin, destination, start, end, people, rooms and currency. Dates use YYYY-MM-DD. Return up to 100 offers matching [the contract](apps/web/src/features/travel/contracts.ts) with amounts in minor units and explicit price scope. Only allow approved booking hostnames. Test expiry, partial outages and taxes before launch. Payment and final price confirmation happen at the provider.
+
+### Expo client
+
+Copy apps/mobile/.env.example to apps/mobile/.env.local and set the web and Supabase origins accessible from your device plus the publishable key. Use HTTPS outside local development. Run `pnpm -C apps/mobile start` and `pnpm -C apps/mobile typecheck`. On physical devices localhost points to the phone. Test email login, camera permissions, drafts across restarts and cached plans in airplane mode before distributing builds.
