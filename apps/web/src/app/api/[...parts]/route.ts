@@ -1,0 +1,148 @@
+import { after } from "next/server";
+import { currentUser } from "@/features/auth";
+import { stories, save } from "@/features/posts";
+import { search, runJobs } from "@/features/search";
+import { media } from "@/features/media";
+import { admin, ApiError } from "@/shared/admin";
+import { config } from "@/shared/config";
+import { z } from "zod";
+import type { NextRequest } from "next/server";
+export const maxDuration = 60;
+async function dispatch(request: NextRequest, parts: string[]) {
+  const { method, nextUrl } = request;
+  const [resource, id, operation, photo] = parts;
+  if (
+    resource === "jobs" &&
+    parts.length === 1 &&
+    ["GET", "POST"].includes(method)
+  ) {
+    if (
+      !process.env.CRON_SECRET ||
+      request.headers.get("Authorization") !==
+        "Bearer " + process.env.CRON_SECRET
+    )
+      throw new ApiError("Unauthorized", 401);
+    let count = 0;
+    const start = Date.now();
+    while (
+      count < 10 &&
+      Date.now() - start < 10000 &&
+      (await runJobs()).indexed
+    )
+      count++;
+    return { indexed: count };
+  }
+  if (
+    method === "GET" &&
+    parts.length === 1 &&
+    (resource === "search" || resource === "posts")
+  )
+    return search(nextUrl.searchParams);
+  if (resource === "posts" && method === "GET" && parts.length === 2) {
+    const story = z.uuid().parse(id);
+    const item = (await stories([story]))[0];
+    if (item) return item;
+  }
+  const user = await currentUser();
+  if (!user) throw new ApiError("Sign in to continue.", 401);
+  if (parts.join("/") === "me/posts" && method === "GET")
+    return { items: await stories(undefined, user.id) };
+  if (resource !== "posts" || parts.length > 4)
+    throw new ApiError("Unknown route", 404);
+  if (
+    method !== "GET" &&
+    request.headers.get("origin") &&
+    request.headers.get("origin") !== config().origin
+  )
+    throw new ApiError("Invalid origin", 403);
+  const body =
+    method === "GET"
+      ? {}
+      : z
+          .record(z.string(), z.unknown())
+          .parse(await request.json().catch(() => null));
+  if (!id && method === "POST")
+    return save(
+      user.id,
+      undefined,
+      { title: "", description: "", destination: "", ...body },
+      0,
+    );
+  const story = z.uuid().parse(id);
+  const db = admin();
+  const { data: owned, error } = await db
+    .from("posts")
+    .select("*")
+    .eq("id", story)
+    .eq("author_id", user.id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!owned) throw new ApiError("Post unavailable", 404);
+  if (operation === "media") return media(user.id, story, method, body, photo);
+  if (method === "GET" && !operation)
+    return (await stories([story], user.id))[0];
+  const version = z.number().int().positive().parse(body.content_version);
+  if (method === "DELETE" && !operation) {
+    const result = await db
+      .from("posts")
+      .delete()
+      .eq("id", story)
+      .eq("author_id", user.id)
+      .eq("content_version", version)
+      .select("id")
+      .maybeSingle();
+    if (result.error) throw result.error;
+    if (!result.data) throw new ApiError("Reload before deleting.", 409);
+    return {};
+  }
+  if (!operation && method === "PATCH")
+    return save(user.id, story, { ...owned, ...body }, version, owned.status);
+  if (method === "POST" && ["publish", "unpublish"].includes(operation))
+    return save(
+      user.id,
+      story,
+      { ...owned, ...body },
+      version,
+      operation === "publish" ? "published" : "draft",
+    );
+  throw new ApiError("Unsupported operation", 405);
+}
+async function handler(
+  req: NextRequest,
+  ctx: { params: Promise<{ parts: string[] }> },
+) {
+  try {
+    const { parts } = await ctx.params;
+    const data = await dispatch(req, parts);
+    if (
+      parts[0] === "posts" &&
+      (parts[2] === "publish" ||
+        req.method === "DELETE" ||
+        req.method === "PATCH")
+    ) {
+      after(async () => {
+        try {
+          await runJobs();
+        } catch {
+          console.warn("Trip indexing deferred for retry");
+        }
+      });
+    }
+    return Response.json(data, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  } catch (e) {
+    if (e instanceof z.ZodError)
+      return Response.json(
+        { error: e.issues[0].path.join(" ") + " " + e.issues[0].message },
+        { status: 400 },
+      );
+    if (e instanceof ApiError)
+      return Response.json({ error: e.message }, { status: e.status });
+    return Response.json(
+      { error: "Request failed. Please retry." },
+      { status: 500 },
+    );
+  }
+}
+export { handler as GET, handler as POST, handler as PATCH, handler as DELETE };

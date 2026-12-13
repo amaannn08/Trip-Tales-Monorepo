@@ -1,0 +1,19 @@
+{
+  "name": "trip-tales",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "dev": "pnpm -C apps/web dev",
+    "build": "pnpm -C apps/web build",
+    "test": "pnpm -C apps/web test",
+    "typecheck": "pnpm -C apps/web typecheck",
+    "lint": "pnpm -C apps/web lint",
+    "e2e": "pnpm -C apps/web exec playwright test",
+    "supabase:start": "supabase start -x studio,edge-runtime,imgproxy,realtime,postgres-meta,logflare,vector,supavisor",
+    "setup:local": "node setup.mjs"
+  },
+  "devDependencies": {
+    "supabase": "^2.75.0",
+    "prettier": "^3.6.0"
+  }
+}

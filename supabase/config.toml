@@ -1,0 +1,16 @@
+project_id = "trip-tales"
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback"]
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+max_frequency = "60s"
+otp_length = 6
+otp_expiry = 600
+[auth.email.template.confirmation]
+subject = "Your Trip Tales code"
+content_path = "./supabase/templates/confirmation.html"
+[auth.email.template.magic_link]
+subject = "Your Trip Tales code"
+content_path = "./supabase/templates/magic-link.html"
