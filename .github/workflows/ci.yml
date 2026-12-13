@@ -1,0 +1,31 @@
+name: Authentication
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        suite: [quality, browser]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - if: matrix.suite == 'quality'
+        run: |
+          pnpm lint
+          pnpm typecheck
+          pnpm test
+      - if: matrix.suite == 'browser'
+        run: |
+          pnpm supabase:start
+          pnpm setup:local
+          docker exec -i supabase_db_trip-tales psql -X -U postgres -v ON_ERROR_STOP=1 < supabase/tests/posts.sql
+          pnpm -C apps/web exec playwright install --with-deps chromium
+      - run: pnpm build
+      - if: matrix.suite == 'browser'
+        run: pnpm e2e

@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+allowBuilds:
+  protobufjs: false
+  onnxruntime-node: false
+  supabase: true
+  sharp: true
+  esbuild: true
+minimumReleaseAge: 0

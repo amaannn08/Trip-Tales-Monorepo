@@ -1,0 +1,188 @@
+@import "tailwindcss";
+body {
+  font-family: "DM Sans Variable", sans-serif;
+  background: #fbfaf6;
+  color: #143d39;
+}
+main {
+  display: grid;
+  grid-template-columns: 48% 52%;
+  min-height: 100svh;
+}
+aside {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(30px, 5vw, 90px);
+  color: white;
+  background:
+    linear-gradient(180deg, #082c3399, transparent 40%, #012f32ba),
+    linear-gradient(#427a76, #1c5557),
+    url(/mountains.jpg) center/cover;
+  background-blend-mode: normal, color, normal;
+}
+.brand,
+.caption,
+h1 {
+  font-family: "DM Serif Display", serif;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 30px;
+}
+.caption {
+  font-size: clamp(48px, 6.4vw, 110px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+em {
+  color: #ffdb98;
+}
+.journey {
+  position: absolute;
+  top: 20%;
+  left: 0;
+  width: 95%;
+  color: #fff9;
+}
+.journey svg:last-child {
+  position: absolute;
+  top: 8%;
+  left: 85%;
+  transform: rotate(30deg);
+  color: white;
+}
+section {
+  display: grid;
+  place-items: center;
+  padding: 40px 7%;
+}
+.panel {
+  width: min(100%, 410px);
+  overflow-wrap: anywhere;
+}
+h1 {
+  font-size: clamp(32px, 3.25vw, 46px);
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+  margin: 14px 0;
+}
+p,
+small,
+.divider {
+  color: #566e69;
+}
+p {
+  margin-bottom: 34px;
+}
+label,
+button {
+  font-size: 15px;
+  font-weight: 600;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.google,
+.primary,
+input {
+  border: 1px solid #cad4cf;
+  background: white;
+  border-radius: 12px;
+  height: 54px;
+  width: 100%;
+}
+.google,
+.primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.primary {
+  background: #10695e;
+  color: white;
+  margin-top: 20px;
+  border: none;
+}
+.primary:hover {
+  background: #09574f;
+}
+.divider,
+.links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 22px 0;
+  gap: 15px;
+  font-size: 14px;
+}
+.divider:before,
+.divider:after {
+  content: "";
+  height: 1px;
+  background: #d9dfda;
+  flex: 1;
+}
+.field {
+  position: relative;
+}
+.field svg {
+  position: absolute;
+  top: 18px;
+  left: 16px;
+  color: #66827b;
+}
+input {
+  display: block;
+  margin-top: 8px;
+  padding: 0 46px;
+  font-size: 16px;
+  font-weight: 400;
+}
+.code {
+  font-size: 26px;
+  letter-spacing: 0.45em;
+  text-align: center;
+  padding: 0;
+}
+small {
+  display: block;
+  text-align: center;
+  margin-top: 18px;
+  font-size: 14px;
+}
+[role="alert"] {
+  color: #a4361b;
+  margin-top: 12px;
+}
+:focus-visible {
+  outline: 3px solid #328679;
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  main {
+    grid-template-columns: 100%;
+    grid-template-rows: 24svh auto;
+  }
+  aside {
+    justify-content: center;
+    align-items: center;
+  }
+  .caption,
+  .journey {
+    display: none;
+  }
+  section {
+    align-items: start;
+    padding-top: 7vh;
+  }
+}
