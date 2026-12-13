@@ -1,6 +1,7 @@
 import type { Story } from "./schema";
 import Image from "next/image";
 export function Detail({ item }: { item: Story }) {
+  const source = item.reddit_story_sources;
   return (
     <article>
       <div className="place">
@@ -13,6 +14,15 @@ export function Detail({ item }: { item: Story }) {
         {item.published_at &&
           " · " + new Date(item.published_at).toLocaleDateString("en-GB")}
       </p>
+      {source && (
+        <p>
+          From r/{source.subreddit}
+          {source.posted_on && " · " + source.posted_on} ·{" "}
+          <a href={source.url} target="_blank" rel="noopener noreferrer">
+            Read the original Reddit thread
+          </a>
+        </p>
+      )}
       <div className="gallery">
         {item.post_media.map(
           (photo, i) =>
@@ -44,8 +54,21 @@ export function Detail({ item }: { item: Story }) {
             <span key={i}>{v}</span>
           ))}
       </div>
-      <p>{item.description}</p>
-      {item.recommendations && (
+      <p className="whitespace-pre-wrap">{item.description}</p>
+      {source && source.replies.length > 0 && (
+        <section>
+          <h2>Experiences from the replies</h2>
+          {source.replies.map((reply, i) => (
+            <p key={reply.url}>
+              {reply.summary}{" "}
+              <a href={reply.url} target="_blank" rel="noopener noreferrer">
+                Read reply {i + 1} on Reddit
+              </a>
+            </p>
+          ))}
+        </section>
+      )}
+      {!source && item.recommendations && (
         <>
           <h2>Tips and recommendations</h2>
           <p>{item.recommendations}</p>

@@ -103,4 +103,10 @@ export type Story = z.output<typeof draft> &
     removed?: boolean;
     profiles: { display_name: string; username?: string };
     post_media: { id: string; position: number; url: string }[];
+    reddit_story_sources?: {
+      subreddit: string;
+      url: string;
+      posted_on: string | null;
+      replies: { url: string; summary: string }[];
+    } | null;
   };

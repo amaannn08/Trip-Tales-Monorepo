@@ -44,7 +44,11 @@ export function Cards({
                 </div>
               </div>
               <span>
-                {item.pinned ? "Pinned" : item.flair || item.post_type}
+                {item.pinned
+                  ? "Pinned"
+                  : item.reddit_story_sources
+                    ? "Via Reddit"
+                    : item.flair || item.post_type}
               </span>
             </div>
             <Link href={href}>
