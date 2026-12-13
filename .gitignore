@@ -9,3 +9,11 @@ supabase/.branches/
 test-results/
 playwright-report/
 apps/embeddings/model/
+.venv/
+__pycache__/
+.pytest_cache/
+ml/artifacts/
+ml/data/
+*.safetensors
+*.gguf
+.expo/

@@ -1,3 +1,10 @@
+import {
+  social,
+  directory,
+  discussion,
+  feed,
+  activity,
+} from "@/features/community";
 import { after } from "next/server";
 import { currentUser } from "@/features/auth";
 import { stories, save } from "@/features/posts";
@@ -10,7 +17,35 @@ import type { NextRequest } from "next/server";
 export const maxDuration = 60;
 async function dispatch(request: NextRequest, parts: string[]) {
   const { method, nextUrl } = request;
+  if (parts[0] === "v1") parts = parts.slice(1);
   const [resource, id, operation, photo] = parts;
+  if (
+    method === "GET" &&
+    ["feed", "communities", "discussion", "activity", "users"].includes(
+      resource,
+    )
+  ) {
+    const viewer = (await currentUser())?.id;
+    if (resource === "feed") return feed(viewer, nextUrl.searchParams);
+    if (resource === "communities") return directory(viewer);
+    if (resource === "activity")
+      return activity(
+        viewer,
+        z.array(z.uuid()).max(50).parse(nextUrl.searchParams.getAll("id")),
+      );
+    if (resource === "users")
+      return (
+        await admin()
+          .from("profiles")
+          .select("id,username,display_name,bio,avatar_url")
+          .eq("username", id)
+          .maybeSingle()
+      ).data;
+    return discussion(id, viewer);
+  }
+  if (method === "GET" && resource === "posts" && operation === "comments")
+    return discussion(id, (await currentUser())?.id);
+
   if (
     resource === "jobs" &&
     parts.length === 1 &&
@@ -47,8 +82,7 @@ async function dispatch(request: NextRequest, parts: string[]) {
   if (!user) throw new ApiError("Sign in to continue.", 401);
   if (parts.join("/") === "me/posts" && method === "GET")
     return { items: await stories(undefined, user.id) };
-  if (resource !== "posts" || parts.length > 4)
-    throw new ApiError("Unknown route", 404);
+
   if (
     method !== "GET" &&
     request.headers.get("origin") &&
@@ -61,6 +95,15 @@ async function dispatch(request: NextRequest, parts: string[]) {
       : z
           .record(z.string(), z.unknown())
           .parse(await request.json().catch(() => null));
+  if (
+    resource !== "posts" ||
+    ["vote", "comments", "save", "report", "moderate", "poll"].includes(
+      operation,
+    )
+  ) {
+    if (method === "GET") throw new ApiError("Unknown route", 404);
+    return (await social(parts, method, user.id, body)) ?? {};
+  }
   if (!id && method === "POST")
     return save(
       user.id,
@@ -115,8 +158,8 @@ async function handler(
     const { parts } = await ctx.params;
     const data = await dispatch(req, parts);
     if (
-      parts[0] === "posts" &&
-      (parts[2] === "publish" ||
+      parts.includes("posts") &&
+      (parts.includes("publish") ||
         req.method === "DELETE" ||
         req.method === "PATCH")
     ) {
@@ -145,4 +188,10 @@ async function handler(
     );
   }
 }
-export { handler as GET, handler as POST, handler as PATCH, handler as DELETE };
+export {
+  handler as PUT,
+  handler as GET,
+  handler as POST,
+  handler as PATCH,
+  handler as DELETE,
+};
