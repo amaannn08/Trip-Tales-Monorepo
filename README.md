@@ -97,3 +97,11 @@ Set TRAVEL_PROVIDERS to the JSON array. Each matching adapter receives a bearer-
 ### Expo client
 
 Copy apps/mobile/.env.example to apps/mobile/.env.local and set the web and Supabase origins accessible from your device plus the publishable key. Use HTTPS outside local development. Run `pnpm -C apps/mobile start` and `pnpm -C apps/mobile typecheck`. On physical devices localhost points to the phone. Test email login, camera permissions, drafts across restarts and cached plans in airplane mode before distributing builds.
+
+## Destination knowledge pilot
+
+Apply the destination knowledge migration before deploying code that uses it. It seeds sourced notes for Darjeeling, Goa and Meghalaya in a separate catalog. The other requested destinations have names and aliases ready for future notes. The assistant retrieves this evidence alongside Trip Tales posts and links to each publisher. The graph starts with evidence-backed parent and stop relationships. Add a `route_to` relationship only when its source supports that connection.
+
+Keyword retrieval works without inference hosting. For hybrid retrieval, point the web app and the indexing script at the same E5 service and run `node --env-file=apps/web/.env.local scripts/index-destination-knowledge.mjs` against the intended Supabase environment. The script indexes up to 100 pending notes per run. Editing note content clears its old vector. Keep the service key in a private environment file. A model version change requires clearing and rebuilding all knowledge vectors.
+
+To extend the pilot, add reviewed summaries through a Supabase migration. Give each source a stable ID, a canonical HTTPS URL, a publisher, dates and a source type. Attach every note to one source and place. A single source may support several notes. Delete a source to remove its notes and vectors from future retrieval. Previously generated chat answers can still reference that source. Before running a Reddit importer, confirm the permissions for this use and implement source removal and refresh. No Reddit content is included in this migration.

@@ -243,9 +243,24 @@ test("profiles, community membership, private plans, collaboration, travel and c
   ).json();
   const message = await page.request.post(
     root + "conversations/" + room.id + "/messages",
-    { data: { message: "Weekend in Shimla" } },
+    { data: { message: "Meghalaya mein Cherrapunji waterfalls kahan hain?" } },
   );
-  expect((await message.json()).role).toBe("assistant");
+  expect(message.ok()).toBeTruthy();
+  const answer = await message.json();
+  expect(answer.role).toBe("assistant");
+  expect(answer.sources.stories).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        title: expect.stringContaining("Nohkalikai Falls"),
+        url: expect.stringContaining("meghalayatourism.in/"),
+      }),
+    ]),
+  );
+  expect(
+    answer.sources.stories
+      .map((source: { title: string }) => source.title)
+      .join(" "),
+  ).not.toContain("Tiger Hill");
   expect(
     (await other.request.get(root + "conversations/" + room.id)).ok(),
   ).toBeFalsy();
