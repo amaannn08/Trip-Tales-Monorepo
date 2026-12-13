@@ -456,3 +456,38 @@ export async function social(
 export function isAdmin(uid: string) {
   return process.env.ADMIN_USER_IDS?.split(",").includes(uid) ?? false;
 }
+
+export async function findPublicNames(query: string) {
+  const term = query.trim().replace(/^[@]|^[tu]\//i, "");
+  if (term.length < 2 || term.length > 80) return [];
+  const pattern = "%" + term.replace(/[\\_%]/g, "\\$&") + "%";
+  const db = admin();
+  const [groups, users] = await Promise.all([
+    checked(
+      db
+        .from("communities")
+        .select("slug,name")
+        .ilike("name", pattern)
+        .order("name")
+        .limit(5),
+    ),
+    checked(
+      db
+        .from("profiles")
+        .select("username")
+        .ilike("username", pattern)
+        .order("username")
+        .limit(5),
+    ),
+  ]);
+  return [
+    ...(groups ?? []).map((g) => ({
+      href: "/t/" + g.slug,
+      label: "t/" + g.name,
+    })),
+    ...(users ?? []).map((u) => ({
+      href: "/u/" + u.username,
+      label: "@" + u.username,
+    })),
+  ];
+}

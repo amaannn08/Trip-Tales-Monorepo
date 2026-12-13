@@ -173,6 +173,12 @@ test("profiles, community membership, private plans, collaboration, travel and c
   });
   expect(group.ok()).toBeTruthy();
   const { community } = await group.json();
+  await page.goto("/explore?q=" + username);
+  await expect(page.getByRole("link", { name: "@" + username })).toBeVisible();
+  await page.goto("/explore?q=" + community);
+  await expect(
+    page.locator(`section a[href="/t/${community}"]`).first(),
+  ).toBeVisible();
   expect(
     (
       await other.request.put(

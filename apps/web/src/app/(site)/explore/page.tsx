@@ -1,3 +1,4 @@
+import { findPublicNames } from "@/features/community";
 import { search } from "@/features/search";
 import { Feed } from "@/features/posts/feed";
 import { z } from "zod";
@@ -19,12 +20,27 @@ export default async function Explore({
         Check your filters and <Link href="/explore">try again</Link>.
       </p>
     );
+  const names = await findPublicNames(params.get("q") ?? "").catch(() => []);
   return (
-    <Feed
-      key={params.toString()}
-      initial={initial}
-      query={params.toString()}
-      explore
-    />
+    <>
+      {names.length > 0 && (
+        <section className="box">
+          <h2>Communities and travellers</h2>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+            {names.map(({ href, label }) => (
+              <Link key={href} href={href}>
+                {label}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+      <Feed
+        key={params.toString()}
+        initial={initial}
+        query={params.toString()}
+        explore
+      />
+    </>
   );
 }
