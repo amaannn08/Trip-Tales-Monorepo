@@ -6,7 +6,10 @@ type Message = {
   role: string;
   body: string;
   id: string;
-  sources?: { tools: string[]; stories: { title: string; id: string }[] };
+  sources?: {
+    tools: string[];
+    stories: { title: string; id: string; url?: string }[];
+  };
 };
 export function Assistant({ hosted }: { hosted: boolean }) {
   const [rooms, setRooms] = useState<{ id: string; title: string }[]>([]),
@@ -113,11 +116,22 @@ export function Assistant({ hosted }: { hosted: boolean }) {
         <div key={m.id} className="box">
           <strong>{m.role === "user" ? "You" : "Trip Tales"}</strong>
           <p className="whitespace-pre-wrap">{m.body}</p>
-          {m.sources?.stories?.map((s, i) => (
-            <Link key={s.id} href={"/posts/" + s.id}>
-              [{i + 1}] {s.title}{" "}
-            </Link>
-          ))}
+          {m.sources?.stories?.map((s, i) =>
+            s.url?.startsWith("https://") ? (
+              <a
+                key={s.id}
+                href={s.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                [{i + 1}] {s.title}{" "}
+              </a>
+            ) : (
+              <Link key={s.id} href={"/posts/" + s.id}>
+                [{i + 1}] {s.title}{" "}
+              </Link>
+            ),
+          )}
           {m.role === "assistant" && (
             <>
               <small>{m.sources?.tools?.join(" · ")}</small>

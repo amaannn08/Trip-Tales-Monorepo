@@ -25,6 +25,55 @@ async function login(page: Page) {
   await page.getByText("Verify code").click();
   await expect(page).toHaveURL(/posts\/new$/);
 }
+
+test("Ask Trip Tales links to relevant Reddit travel reports", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await login(page);
+  await page.goto("/ask");
+  await expect(
+    page.getByRole("heading", { name: "Ask Trip Tales" }),
+  ).toBeVisible();
+
+  const questions = [
+    {
+      question:
+        "Darjeeling shared taxi from NJP to Siliguri: what was the fare?",
+      title: "Shared taxis via NJP and Siliguri",
+      postId: "1kdurha",
+    },
+    {
+      question:
+        "Goa bus route from Candolim to Palolem via Panjim and Canacona",
+      title: "Candolim to Palolem via Panjim and Canacona",
+      postId: "1wqoppz",
+    },
+    {
+      question:
+        "Meghalaya David Scott Trail guide cost at Mawphlang Sacred Forest",
+      title: "Mawphlang Sacred Forest and David Scott Trail",
+      postId: "1obb6fl",
+    },
+  ];
+
+  for (const { question, title, postId } of questions) {
+    await page.locator('textarea[name="message"]').fill(question);
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    const citation = page.getByRole("link", {
+      name: new RegExp(title + " · Reddit"),
+    });
+    await expect(citation).toHaveAttribute(
+      "href",
+      new RegExp(
+        `^https://www\\.reddit\\.com/r/[^/]+/comments/${postId}/[^/?#]+/$`,
+      ),
+      { timeout: 20000 },
+    );
+    await expect(citation).toHaveAttribute("target", "_blank");
+  }
+});
+
 test("private draft, photos, ownership, publishing and search", async ({
   page,
   browser,
@@ -243,9 +292,24 @@ test("profiles, community membership, private plans, collaboration, travel and c
   ).json();
   const message = await page.request.post(
     root + "conversations/" + room.id + "/messages",
-    { data: { message: "Weekend in Shimla" } },
+    { data: { message: "Meghalaya mein Cherrapunji waterfalls kahan hain?" } },
   );
-  expect((await message.json()).role).toBe("assistant");
+  expect(message.ok()).toBeTruthy();
+  const answer = await message.json();
+  expect(answer.role).toBe("assistant");
+  expect(answer.sources.stories).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        title: expect.stringContaining("Nohkalikai Falls"),
+        url: expect.stringContaining("meghalayatourism.in/"),
+      }),
+    ]),
+  );
+  expect(
+    answer.sources.stories
+      .map((source: { title: string }) => source.title)
+      .join(" "),
+  ).not.toContain("Tiger Hill");
   expect(
     (await other.request.get(root + "conversations/" + room.id)).ok(),
   ).toBeFalsy();
