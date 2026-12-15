@@ -8,7 +8,7 @@ export async function stories(ids?: string[], owner?: string) {
   let query = db
     .from("posts")
     .select(
-      "id,author_id,community,post_type,flair,locked,pinned,removed,extras,title,description,destination,origin,start_date,end_date,duration_days,budget_per_person,currency,travel_group,transport_modes,rating,recommendations,things_to_avoid,tags,status,published_at,content_version,profiles!posts_author_id_fkey(display_name,username),post_media(id,path,position)",
+      "id,author_id,community,post_type,flair,locked,pinned,removed,extras,title,description,destination,origin,start_date,end_date,duration_days,budget_per_person,currency,travel_group,transport_modes,rating,recommendations,things_to_avoid,tags,status,published_at,content_version,profiles!posts_author_id_fkey(display_name,username),post_media(id,path,position),reddit_story_sources(subreddit,url,posted_on,replies)",
     )
     .order("updated_at", { ascending: false });
   if (ids) query = query.in("id", ids);

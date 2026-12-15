@@ -104,4 +104,28 @@ Apply the destination knowledge migration before deploying code that uses it. It
 
 Keyword retrieval works without inference hosting. For hybrid retrieval, point the web app and the indexing script at the same E5 service and run `node --env-file=apps/web/.env.local scripts/index-destination-knowledge.mjs` against the intended Supabase environment. The script indexes up to 100 pending notes per run. Editing note content clears its old vector. Keep the service key in a private environment file. A model version change requires clearing and rebuilding all knowledge vectors.
 
-To extend the pilot, add reviewed summaries through a Supabase migration. Give each source a stable ID, a canonical HTTPS URL, a publisher, dates and a source type. Attach every note to one source and place. A single source may support several notes. Delete a source to remove its notes and vectors from future retrieval. Previously generated chat answers can still reference that source. The Reddit follow-up migration adds reviewed, anecdotal traveller reports for Darjeeling, Goa and Meghalaya. Reported prices are historical. Before running a Reddit importer, confirm the permissions for this use and implement source removal and refresh.
+To extend the pilot, add reviewed summaries through a Supabase migration. Give each source a stable ID, a canonical HTTPS URL, a publisher, dates and a source type. Attach every note to one source and place. A single source may support several notes. Delete a source to remove its notes and vectors from future retrieval. Previously generated chat answers can still reference that source. The Reddit follow-up migration adds reviewed, anecdotal traveller reports for Darjeeling, Goa and Meghalaya. Reported prices are historical.
+
+## Reddit travel stories
+
+Reviewed Reddit reports can be published as Stories. They appear on the home feed, Explore and post pages with links to the original thread and each included reply. A dedicated Trip Tales editorial profile owns the posts.
+
+Start local Supabase and apply the migrations before importing. The manifest ships with original summaries of reviewed sources. Run a dry run first, then publish to the local database.
+
+```sh
+pnpm exec supabase migration up --local
+node scripts/reddit-stories/import.mjs scripts/reddit-stories/reviewed.json
+node --env-file=apps/web/.env.local scripts/reddit-stories/import.mjs scripts/reddit-stories/reviewed.json --apply
+```
+
+Use `--only "Spiti"` or `--limit 3` to publish a smaller batch. Reruns reuse each thread's post. The importer accepts a local Supabase URL with a server-side service role key.
+
+To review new threads, provide `TINYFISH_API_KEY` through the environment. The collector accepts repeated `--query` or `--url` arguments. Its raw output contains public source text and belongs outside the repository. It reuses cached reads for 24 hours unless `--refresh` is passed.
+
+```sh
+node scripts/reddit-stories/collect.mjs --query "Spiti Kaza firsthand trip report" --limit 8 --out /tmp/trip-tales-reddit
+```
+
+Read the fetched posts and replies before adding original summaries to the manifest. Keep stable thread and reply links, dates when available, and historical cost context. Omit contact details, handles and copied images. To refresh, collect the thread again with `--url` and `--refresh`, review the updated manifest and reapply it. If a reply is confirmed removed, take it out of the reviewed story before applying the update. A temporary fetch error leaves the published story available.
+
+For a confirmed thread removal, run the importer with `--withdraw THREAD_ID --apply` instead of a manifest. Repeat `--withdraw` for a batch. Withdrawal removes the story from Home, Explore and public detail pages. To restore an eligible story after rechecking the source, add `--restore --apply` to the reviewed manifest command. The restore path honors moderation removals. Before a hosted rollout, confirm permission for the intended publication and test source removal on staging.

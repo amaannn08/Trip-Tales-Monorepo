@@ -365,6 +365,112 @@ export type Database = {
           },
         ];
       };
+      knowledge_notes: {
+        Row: {
+          embedding: string | null;
+          id: string;
+          place: string;
+          related_place: string | null;
+          relation: string | null;
+          search_terms: string;
+          source_id: string;
+          summary: string;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          embedding?: string | null;
+          id: string;
+          place: string;
+          related_place?: string | null;
+          relation?: string | null;
+          search_terms: string;
+          source_id: string;
+          summary: string;
+          title: string;
+        };
+        Update: {
+          embedding?: string | null;
+          id?: string;
+          place?: string;
+          related_place?: string | null;
+          relation?: string | null;
+          search_terms?: string;
+          source_id?: string;
+          summary?: string;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_notes_place_fkey";
+            columns: ["place"];
+            isOneToOne: false;
+            referencedRelation: "knowledge_places";
+            referencedColumns: ["slug"];
+          },
+          {
+            foreignKeyName: "knowledge_notes_related_place_fkey";
+            columns: ["related_place"];
+            isOneToOne: false;
+            referencedRelation: "knowledge_places";
+            referencedColumns: ["slug"];
+          },
+          {
+            foreignKeyName: "knowledge_notes_source_id_fkey";
+            columns: ["source_id"];
+            isOneToOne: false;
+            referencedRelation: "knowledge_sources";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      knowledge_places: {
+        Row: {
+          aliases: string[];
+          name: string;
+          slug: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          aliases: string[];
+          name: string;
+          slug: string;
+        };
+        Update: {
+          aliases?: string[];
+          name?: string;
+          slug?: string;
+        };
+        Relationships: [];
+      };
+      knowledge_sources: {
+        Row: {
+          checked_on: string;
+          id: string;
+          kind: string;
+          published_on: string | null;
+          publisher: string;
+          url: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          checked_on: string;
+          id: string;
+          kind: string;
+          published_on?: string | null;
+          publisher: string;
+          url: string;
+        };
+        Update: {
+          checked_on?: string;
+          id?: string;
+          kind?: string;
+          published_on?: string | null;
+          publisher?: string;
+          url?: string;
+        };
+        Relationships: [];
+      };
       media_cleanup: {
         Row: {
           available_at: string;
@@ -791,6 +897,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      reddit_story_sources: {
+        Row: {
+          checked_on: string;
+          post_id: string;
+          posted_on: string | null;
+          replies: NonNullable<Json>;
+          subreddit: string;
+          thread_id: string;
+          url: string;
+          withdrawn: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          checked_on: string;
+          post_id: string;
+          posted_on?: string | null;
+          replies?: NonNullable<Json>;
+          subreddit: string;
+          thread_id: string;
+          url: string;
+          withdrawn?: boolean;
+        };
+        Update: {
+          checked_on?: string;
+          post_id?: string;
+          posted_on?: string | null;
+          replies?: NonNullable<Json>;
+          subreddit?: string;
+          thread_id?: string;
+          url?: string;
+          withdrawn?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reddit_story_sources_post_id_fkey";
+            columns: ["post_id"];
+            isOneToOne: true;
+            referencedRelation: "posts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       relationships: {
         Row: {
           kind: string;
@@ -956,6 +1104,22 @@ export type Database = {
           story_id: string;
         }[];
       };
+      find_destination_notes: {
+        Args: { query_vector?: string; question: string };
+        Returns: {
+          checked_on: string;
+          excerpt: string;
+          id: string;
+          kind: string;
+          place: string;
+          published_on: string;
+          publisher: string;
+          related_place: string;
+          relation: string;
+          title: string;
+          url: string;
+        }[];
+      };
       find_stories: {
         Args: { filters: Json; query_vector?: string };
         Returns: {
@@ -972,6 +1136,10 @@ export type Database = {
         };
         Returns: boolean;
       };
+      import_reddit_story: {
+        Args: { editor: string; source: Json; story: Json };
+        Returns: string;
+      };
       new_community: {
         Args: { creator: string; details: Json };
         Returns: undefined;
@@ -980,6 +1148,11 @@ export type Database = {
         Args: { ids: string[]; owner_id: string; story: string };
         Returns: undefined;
       };
+      restore_reddit_story: {
+        Args: { editor: string; source: Json; story: Json };
+        Returns: string;
+      };
+      withdraw_reddit_story: { Args: { thread: string }; Returns: boolean };
     };
     Enums: {
       [_ in never]: never;
