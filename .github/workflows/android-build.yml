@@ -66,21 +66,27 @@ jobs:
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           npx expo prebuild --platform android --non-interactive
+          {
+            echo ""
+            echo "reactNativeArchitectures=arm64-v8a"
+            echo "android.enableMinifyInReleaseBuilds=true"
+            echo "android.enableShrinkResourcesInReleaseBuilds=true"
+          } >> android/gradle.properties
 
-      - name: Decode Release Keystore (if configured)
+      - name: Configure Release Signing
         id: signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
             echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
-            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "signed=custom" >> "$GITHUB_OUTPUT"
           else
-            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "signed=debug" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build Release APK (signed)
-        if: ${{ steps.signing.outputs.signed == 'true' }}
+      - name: Build Release APK (custom keystore)
+        if: ${{ steps.signing.outputs.signed == 'custom' }}
         env:
           EXPO_PUBLIC_WEB_URL: ${{ secrets.EXPO_PUBLIC_WEB_URL }}
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
@@ -93,25 +99,30 @@ jobs:
           cd android
           ./gradlew assembleRelease --no-daemon
 
-      - name: Build Debug APK (no keystore secret required)
-        if: ${{ steps.signing.outputs.signed != 'true' }}
+      - name: Build Release APK (preview keystore, arm64-v8a + R8 shrunk)
+        if: ${{ steps.signing.outputs.signed != 'custom' }}
         env:
           EXPO_PUBLIC_WEB_URL: ${{ secrets.EXPO_PUBLIC_WEB_URL }}
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          ORG_GRADLE_PROJECT_MYAPP_RELEASE_STORE_FILE: debug.keystore
+          ORG_GRADLE_PROJECT_MYAPP_RELEASE_STORE_PASSWORD: android
+          ORG_GRADLE_PROJECT_MYAPP_RELEASE_KEY_ALIAS: androiddebugkey
+          ORG_GRADLE_PROJECT_MYAPP_RELEASE_KEY_PASSWORD: android
         run: |
           cd android
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleRelease --no-daemon
 
       - name: Collect APK
         id: apk
         run: |
-          APK_PATH=$(find android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          APK_PATH=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
           if [ -z "$APK_PATH" ]; then
             echo "No APK produced" >&2
             exit 1
           fi
           cp "$APK_PATH" trip-tales.apk
+          ls -lh trip-tales.apk
           echo "path=apps/mobile/trip-tales.apk" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK Artifact
