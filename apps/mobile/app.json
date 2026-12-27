@@ -4,6 +4,7 @@
     "slug": "trip-tales",
     "scheme": "triptales",
     "version": "0.1.0",
+    "platforms": ["android", "ios"],
     "userInterfaceStyle": "dark",
     "backgroundColor": "#09090B",
     "runtimeVersion": {

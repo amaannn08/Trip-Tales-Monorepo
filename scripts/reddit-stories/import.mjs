@@ -96,10 +96,11 @@ function localClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321",
   );
   if (
-    !["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) ||
-    url.protocol !== "http:"
+    !process.argv.includes("--hosted") &&
+    (!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) ||
+      url.protocol !== "http:")
   ) {
-    throw Error("Use the local Supabase URL for this importer");
+    throw Error("Use the local Supabase URL for this importer (or pass --hosted)");
   }
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY)
     throw Error("Missing SUPABASE_SERVICE_ROLE_KEY");
