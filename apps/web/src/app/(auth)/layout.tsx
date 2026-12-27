@@ -1,12 +1,11 @@
-import { MountainSnow, Plane } from "lucide-react";
+import { Plane } from "lucide-react";
+import { TripTalesLogo } from "@/shared/ui/logo";
+
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <main>
+    <main className="auth-shell">
       <aside>
-        <div className="brand">
-          <MountainSnow size={36} />
-          Trip Tales
-        </div>
+        <TripTalesLogo className="brand" />
         <div className="journey" aria-hidden>
           <svg viewBox="0 0 500 180">
             <path

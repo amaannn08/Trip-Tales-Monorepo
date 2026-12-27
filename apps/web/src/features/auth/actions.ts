@@ -10,12 +10,16 @@ export async function emailLogin(address: string, code?: string) {
   if (!email.success) return "Enter a valid email address.";
   if (code !== undefined && !codeSchema.safeParse(code).success)
     return "Enter all six digits.";
+  const { origin } = config();
   const { auth } = await client(true);
   const { error } =
     code === undefined
       ? await auth.signInWithOtp({
           email: email.data,
-          options: { shouldCreateUser: true },
+          options: {
+            shouldCreateUser: true,
+            emailRedirectTo: origin + "/auth/callback",
+          },
         })
       : await auth.verifyOtp({ email: email.data, token: code, type: "email" });
   if (error?.status === 429)

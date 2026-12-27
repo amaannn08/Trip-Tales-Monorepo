@@ -14,3 +14,15 @@ content_path = "./supabase/templates/confirmation.html"
 [auth.email.template.magic_link]
 subject = "Your Trip Tales code"
 content_path = "./supabase/templates/magic-link.html"
+
+[remotes.production]
+project_id = "xrlwcgovpvidunlgjpvn"
+
+[remotes.production.auth]
+site_url = "https://trip-tales-liard.vercel.app"
+additional_redirect_urls = [
+  "https://trip-tales-liard.vercel.app/**",
+  "https://trip-tales-liard.vercel.app/auth/callback",
+  "https://*.vercel.app/auth/callback",
+  "http://localhost:3000/**",
+]

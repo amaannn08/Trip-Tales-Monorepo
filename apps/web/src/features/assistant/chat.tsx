@@ -420,7 +420,7 @@ export function Assistant({ hosted }: { hosted: boolean }) {
   }
 
   return (
-    <div>
+    <div className="min-w-0 max-w-full">
       <h1>Ask Trip Tales</h1>
       <p>
         Plan Indian trips in English or Hinglish with grounded permits, transit
@@ -477,7 +477,7 @@ export function Assistant({ hosted }: { hosted: boolean }) {
       {messages.map((m) => (
         <div key={m.id} className="box">
           <strong>{m.role === "user" ? "You" : "Trip Tales"}</strong>
-          <p className="whitespace-pre-wrap">{m.body}</p>
+          <p className="whitespace-pre-wrap chat-message-body">{m.body}</p>
           {m.role === "assistant" && <ChatCardsList cards={m.cards} />}
           {m.sources?.stories && m.sources.stories.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2 text-xs">
@@ -534,7 +534,11 @@ export function Assistant({ hosted }: { hosted: boolean }) {
       ))}
       {error && <p role="status">{error}</p>}
       {busy ? (
-        <button onClick={() => abort.current?.abort()}>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => abort.current?.abort()}
+        >
           Checking sources… Stop
         </button>
       ) : (

@@ -1,143 +1,156 @@
 @import "tailwindcss";
-:root {
-  color-scheme: dark;
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  html,
+  body {
+    overflow-x: clip;
+    background: var(--cloud);
+    color: var(--ink);
+  }
+  body {
+    font-family: "DM Sans Variable", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.65;
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
-body {
-  font-family: "DM Sans Variable", sans-serif;
-  background: #09090b;
-  color: #f4f4f6;
-  -webkit-font-smoothing: antialiased;
-}
-main {
+
+.auth-shell {
   display: grid;
   grid-template-columns: 48% 52%;
   min-height: 100svh;
 }
-aside {
+.auth-shell aside {
   position: relative;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   padding: clamp(30px, 5vw, 90px);
-  color: #f4f4f6;
+  color: #f8f7f2;
   background:
-    linear-gradient(180deg, rgba(9, 9, 11, 0.72), rgba(9, 9, 11, 0.25) 45%, rgba(9, 9, 11, 0.88)),
-    linear-gradient(135deg, rgba(249, 115, 22, 0.2), rgba(9, 9, 11, 0.65)),
+    linear-gradient(180deg, rgba(8, 21, 16, 0.72), rgba(8, 21, 16, 0.25) 45%, rgba(8, 21, 16, 0.88)),
+    linear-gradient(135deg, rgba(15, 70, 51, 0.45), rgba(8, 21, 16, 0.65)),
     url(/mountains.jpg) center/cover;
-  border-right: 1px solid #1e1e26;
+  border-right: 1px solid var(--line);
 }
-.brand,
-.caption,
-h1 {
+.auth-shell .caption,
+.auth-shell h1 {
   font-family: "DM Serif Display", serif;
 }
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 30px;
+.auth-shell .brand {
+  --logo-peak: var(--sage);
+  --logo-wordmark: #f8f7f2;
+  width: min(100%, 220px);
+  height: auto;
 }
-.caption {
+.auth-shell .caption {
   font-size: clamp(48px, 6.4vw, 110px);
   line-height: 1;
   letter-spacing: -0.04em;
 }
-em {
-  color: #fb923c;
+.auth-shell em {
+  color: var(--sun);
 }
-.journey {
+.auth-shell .journey {
   position: absolute;
   top: 20%;
   left: 0;
   width: 95%;
-  color: rgba(244, 244, 246, 0.55);
+  color: rgba(248, 247, 242, 0.55);
 }
-.journey svg:last-child {
+.auth-shell .journey svg:last-child {
   position: absolute;
   top: 8%;
   left: 85%;
   transform: rotate(30deg);
-  color: #f97316;
+  color: var(--sun);
 }
-section {
+.auth-shell section {
   display: grid;
   place-items: center;
   padding: 40px 7%;
-  background: #09090b;
+  background: var(--cloud);
 }
-.panel {
+.auth-shell .panel {
   width: min(100%, 420px);
   overflow-wrap: anywhere;
-  background: #121217;
-  border: 1px solid #1e1e26;
+  background: var(--paper);
+  border: 1px solid var(--line);
   border-radius: 20px;
   padding: clamp(24px, 3.5vw, 36px);
 }
-h1 {
+.auth-shell h1 {
   font-size: clamp(32px, 3.25vw, 46px);
   letter-spacing: -0.045em;
   line-height: 1.12;
   margin: 14px 0;
-  color: #f4f4f6;
+  color: var(--ink);
 }
-p,
-small,
-.divider {
-  color: #a1a1aa;
+.auth-shell p,
+.auth-shell small,
+.auth-shell .divider {
+  color: var(--hint);
 }
-p {
+.auth-shell p {
   margin-bottom: 28px;
 }
-label,
-button {
+.auth-shell label,
+.auth-shell button {
   font-size: 15px;
   font-weight: 600;
 }
-label {
-  color: #f4f4f6;
+.auth-shell label {
+  color: var(--ink);
 }
-button {
-  cursor: pointer;
-}
-button:disabled {
-  opacity: 0.65;
-  cursor: default;
-}
-.google,
-.primary,
-input {
-  border: 1px solid #272732;
-  background: #18181f;
-  color: #f4f4f6;
+.auth-shell .google,
+.auth-shell .primary,
+.auth-shell input {
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--ink);
   border-radius: 12px;
   height: 52px;
   width: 100%;
 }
-.google,
-.primary {
+.auth-shell .google,
+.auth-shell .primary {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
   transition: background-color 150ms ease, border-color 150ms ease;
 }
-.google:hover {
-  background: #1e1e26;
-  border-color: #363646;
+.auth-shell .google:hover {
+  background: var(--surface-3);
+  border-color: var(--line-strong);
 }
-.primary {
-  background: #f97316;
-  color: #09090b;
+.auth-shell .primary {
+  background: var(--accent);
+  color: var(--accent-ink);
   margin-top: 20px;
   border: none;
   font-weight: 700;
 }
-.primary:hover {
-  background: #fb923c;
+.auth-shell .primary:hover {
+  background: var(--accent-hover);
 }
-.divider,
-.links {
+.auth-shell .divider,
+.auth-shell .links {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -145,68 +158,64 @@ input {
   gap: 15px;
   font-size: 14px;
 }
-.divider:before,
-.divider:after {
+.auth-shell .divider:before,
+.auth-shell .divider:after {
   content: "";
   height: 1px;
-  background: #1e1e26;
+  background: var(--line);
   flex: 1;
 }
-.field {
+.auth-shell .field {
   position: relative;
 }
-.field svg {
+.auth-shell .field svg {
   position: absolute;
   top: 17px;
   left: 16px;
-  color: #a1a1aa;
+  color: var(--hint);
 }
-input {
+.auth-shell input {
   display: block;
   margin-top: 8px;
   padding: 0 46px;
   font-size: 16px;
   font-weight: 400;
 }
-input::placeholder {
-  color: #71717a;
+.auth-shell input::placeholder {
+  color: var(--hint);
 }
-.code {
+.auth-shell .code {
   font-size: 26px;
   letter-spacing: 0.45em;
   text-align: center;
   padding: 0;
 }
-small {
+.auth-shell small {
   display: block;
   text-align: center;
   margin-top: 18px;
   font-size: 14px;
 }
-[role="alert"] {
-  color: #f87171;
+.auth-shell [role="alert"] {
+  color: var(--danger-text);
   margin-top: 12px;
 }
-:focus-visible {
-  outline: 2px solid #f97316;
-  outline-offset: 2px;
-}
 @media (max-width: 760px) {
-  main {
+  .auth-shell {
     grid-template-columns: 100%;
     grid-template-rows: 22svh auto;
   }
-  aside {
+  .auth-shell aside {
     justify-content: center;
     align-items: center;
     border-right: none;
-    border-bottom: 1px solid #1e1e26;
+    border-bottom: 1px solid var(--line);
   }
-  .caption,
-  .journey {
+  .auth-shell .caption,
+  .auth-shell .journey {
     display: none;
   }
-  section {
+  .auth-shell section {
     align-items: start;
     padding-top: 5vh;
   }

@@ -1,11 +1,17 @@
-import { directory, feed, isAdmin } from "@/features/community";
+import {
+  DESTINATION_COMMUNITY_SLUGS,
+  directory,
+  feed,
+  isAdmin,
+  resolveCommunitySlug,
+} from "@/features/community";
 import { Action } from "@/features/community/controls";
 import { Settings } from "@/features/community/forms";
 import { requireUser, currentUser } from "@/features/auth";
 import { admin } from "@/shared/admin";
 import { Feed } from "@/features/posts/feed";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 export default async function Section({
   params,
   searchParams,
@@ -17,32 +23,97 @@ export default async function Section({
   const db = admin();
   if (section === "communities") {
     const user = await currentUser();
+    const allGroups = await directory(user?.id);
+    const destinationGroups = allGroups
+      .filter((g) => DESTINATION_COMMUNITY_SLUGS.has(g.slug))
+      .sort(
+        (a, b) =>
+          (b.post_count ?? 0) - (a.post_count ?? 0) ||
+          a.name.localeCompare(b.name),
+      );
+    const topicGroups = allGroups.filter(
+      (g) => !DESTINATION_COMMUNITY_SLUGS.has(g.slug),
+    );
+
+    const renderGroupCard = (g: (typeof allGroups)[number]) => {
+      const postCount = g.post_count ?? 0;
+      const memberCount = g.members?.[0]?.count ?? 0;
+      return (
+        <div
+          key={g.slug}
+          className="flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-950 p-4 text-zinc-100 transition hover:border-orange-500/40"
+        >
+          <div>
+            <div className="flex items-start justify-between gap-3">
+              <Link
+                href={"/t/" + g.slug}
+                className="text-base font-bold text-zinc-50 hover:text-orange-400"
+              >
+                t/{g.name}
+              </Link>
+              {!["owner", "banned"].includes(g.role ?? "") && (
+                <Action
+                  path={"communities/" + g.slug + "/membership"}
+                  method={g.role ? "DELETE" : "PUT"}
+                  className="shrink-0 rounded-full border border-zinc-700 bg-zinc-900 px-3 py-1 text-xs font-semibold text-zinc-100 transition hover:border-orange-500/60"
+                >
+                  {g.role ? "Leave" : "Join"}
+                </Action>
+              )}
+            </div>
+            <Link href={"/t/" + g.slug} className="mt-1.5 block text-xs leading-relaxed text-zinc-400">
+              {g.description}
+            </Link>
+          </div>
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-zinc-800/80 pt-2.5 text-xs text-zinc-400">
+            <div className="flex items-center gap-3">
+              <span>
+                {postCount} {postCount === 1 ? "post" : "posts"}
+              </span>
+              <span>·</span>
+              <span>
+                {memberCount} {memberCount === 1 ? "member" : "members"}
+              </span>
+            </div>
+            <Link
+              href={"/t/" + g.slug}
+              className="font-semibold text-orange-400 hover:underline"
+            >
+              Open →
+            </Link>
+          </div>
+        </div>
+      );
+    };
+
     return (
       <>
-        <h1>Communities</h1>
+        <h1>Travel Communities</h1>
         {user && (
-          <details>
+          <details className="mb-4">
             <summary>Create a community</summary>
             <Settings create />
           </details>
         )}
-        {(await directory(user?.id)).map((g) => (
-          <div className="box" key={g.slug}>
-            <Link href={"/t/" + g.slug}>
-              <h2>t/{g.name}</h2>
-              {g.description}
-            </Link>
-            <p>{g.members[0].count} members</p>
-            {!["owner", "banned"].includes(g.role) && (
-              <Action
-                path={"communities/" + g.slug + "/membership"}
-                method={g.role ? "DELETE" : "PUT"}
-              >
-                {g.role ? "Leave" : "Join"}
-              </Action>
-            )}
+        <section className="mb-8">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 style={{ margin: 0 }}>Indian Travel Spot Subreddits</h2>
+            <span className="text-xs text-zinc-400">
+              Visit /t/&lt;place&gt; or /&lt;place&gt; directly (e.g. /goa, /sikkim)
+            </span>
           </div>
-        ))}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {destinationGroups.map(renderGroupCard)}
+          </div>
+        </section>
+        {topicGroups.length > 0 && (
+          <section>
+            <h2 style={{ margin: "0 0 12px" }}>Travel Topics &amp; Guides</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {topicGroups.map(renderGroupCard)}
+            </div>
+          </section>
+        )}
       </>
     );
   }
@@ -50,8 +121,18 @@ export default async function Section({
     !["settings", "saved", "notifications", "moderation", "admin"].includes(
       section,
     )
-  )
+  ) {
+    const normalized = decodeURIComponent(section).trim().toLowerCase();
+    const matchedDestination = resolveCommunitySlug(normalized);
+    if (matchedDestination) {
+      redirect("/t/" + matchedDestination);
+    }
+    const existing = (await directory()).find((g) => g.slug === normalized);
+    if (existing) {
+      redirect("/t/" + existing.slug);
+    }
     notFound();
+  }
   const { id } = await requireUser("/" + section);
   if (section === "settings") {
     const { data } = await db

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  MountainSnow,
   Search,
   Plus,
   Compass,
@@ -16,11 +15,36 @@ import {
   BusFront,
   Briefcase,
   Settings,
+  Sparkles,
 } from "lucide-react";
 import { currentUser } from "@/features/auth";
 import { directory } from "@/features/community";
 import { Theme } from "@/features/community/theme";
 import { admin } from "@/shared/admin";
+import { TripTalesLogo } from "@/shared/ui/logo";
+
+const FEATURED_INDIA_SLUGS = [
+  "sikkim",
+  "goa",
+  "meghalaya",
+  "darjeeling",
+  "arunachal",
+  "ladakh",
+  "spiti",
+  "himachal",
+  "kerala",
+  "rajasthan",
+  "andaman",
+  "kashmir",
+  "uttarakhand",
+  "indiatravel",
+];
+
+function rankCommunity(slug: string): number {
+  const index = FEATURED_INDIA_SLUGS.indexOf(slug.toLowerCase());
+  return index === -1 ? FEATURED_INDIA_SLUGS.length : index;
+}
+
 export default async function Layout({
   children,
 }: {
@@ -35,14 +59,12 @@ export default async function Layout({
         .eq("user_id", user.id)
         .eq("seen", false)
     : { count: 0 };
-  const joined = groups.filter((g) => g.role && g.role !== "banned");
-  const topNav = [
-    ["/", "Home"],
-    ["/explore", "Explore"],
-    ["/ask", "Ask AI"],
-    ["/plan", "Plan"],
-    ["/packages", "Packages"],
-  ] as const;
+  const featuredGroups = [...groups].sort(
+    (a, b) => rankCommunity(a.slug) - rankCommunity(b.slug),
+  );
+  const joined = featuredGroups.filter((g) => g.role && g.role !== "banned");
+  const sidebarGroups = (joined.length ? joined : featuredGroups).slice(0, 10);
+  const railGroups = featuredGroups.slice(0, 6);
   const links = [
     ["/", House, "Home"],
     ["/?mode=popular", Flame, "Popular"],
@@ -60,58 +82,67 @@ export default async function Layout({
   return (
     <div className="site">
       <header>
-        <Link href="/" className="brand">
-          <MountainSnow />
-          Trip Tales
-        </Link>
-        <div className="topnav" aria-label="Primary navigation">
-          {topNav.map(([url, label]) => (
-            <Link key={url} href={url}>
-              {label}
+        <div className="header-inner">
+          <Link href="/" className="brand">
+            <TripTalesLogo />
+          </Link>
+          <form action="/explore" className="global">
+            <Search />
+            <input
+              name="q"
+              type="search"
+              aria-label="Search Trip Tales"
+              placeholder="Search trips, places and communities"
+            />
+          </form>
+          <div className="header-actions">
+            <Link href="/ask" className="ask-pill">
+              <Sparkles />
+              <span>Ask AI</span>
             </Link>
-          ))}
+            <Link href="/posts/new" className="cta">
+              <Plus />
+              <span>Create</span>
+            </Link>
+            <Theme />
+            <Link
+              aria-label="Notifications"
+              href="/notifications"
+              className="icon-btn"
+            >
+              <Bell />
+              {count ? (
+                <span className="notif-badge">
+                  {count > 99 ? "99+" : count}
+                </span>
+              ) : null}
+            </Link>
+            <Link href={user ? "/account" : "/login"} className="signin-link">
+              {user ? "Account" : "Sign in"}
+            </Link>
+          </div>
         </div>
-        <form action="/explore" className="global">
-          <Search />
-          <input
-            name="q"
-            type="search"
-            aria-label="Search Trip Tales"
-            placeholder="Search trips, places and communities"
-          />
-        </form>
-        <Theme />
-        <Link href="/posts/new" className="cta">
-          <Plus />
-          Create
-        </Link>
-        <Link
-          aria-label="Notifications"
-          href="/notifications"
-          className="icon-btn"
-        >
-          <Bell />
-          {count || ""}
-        </Link>
-        <Link href={user ? "/account" : "/login"} className="signin-link">
-          {user ? "Account" : "Sign in"}
-        </Link>
       </header>
       <div className="workspace">
         <div className="sidebar">
           {links.map(([url, Icon, title]) => (
             <Link key={url} href={url}>
               <Icon />
-              {title}
+              <span className="community-name">{title}</span>
             </Link>
           ))}
           <hr />
           <h3>
             {joined.length ? "Joined communities" : "Discover communities"}
           </h3>
-          {(joined.length ? joined : groups).slice(0, 10).map((group) => (
-            <Link key={group.slug} href={"/t/" + group.slug}>
-              <span className="avatar">{group.name[0]}</span>t/{group.name}
+          {sidebarGroups.map((group) => (
+            <Link
+              key={group.slug}
+              href={"/t/" + group.slug}
+              title={"t/" + group.name}
+            >
+              <span className="avatar">{group.name[0]}</span>
+              <span className="community-name">t/{group.name}</span>
             </Link>
           ))}
         </div>
@@ -126,11 +157,15 @@ export default async function Layout({
           </div>
           <div className="box">
             <h3>Explore communities</h3>
-            {groups.slice(0, 6).map((g) => (
-              <Link key={g.slug} href={"/t/" + g.slug}>
+            {railGroups.map((g) => (
+              <Link
+                key={g.slug}
+                href={"/t/" + g.slug}
+                title={"t/" + g.name}
+              >
                 <span className="avatar">{g.name[0]}</span>
-                <div>
-                  t/{g.name}
+                <div className="rail-meta">
+                  <span className="community-name">t/{g.name}</span>
                   <small>{g.members[0].count} members</small>
                 </div>
               </Link>

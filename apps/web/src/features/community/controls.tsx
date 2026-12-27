@@ -32,12 +32,14 @@ export function Action({
   body,
   children,
   after,
+  className,
 }: {
   path: string;
   method?: string;
   body?: unknown;
   children: ReactNode;
   after?: () => void;
+  className?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -45,6 +47,7 @@ export function Action({
     <button
       disabled={busy}
       type="button"
+      className={className}
       onClick={async () => {
         setBusy(true);
         try {

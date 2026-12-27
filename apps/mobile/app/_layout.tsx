@@ -8,7 +8,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <StatusBar style="light" backgroundColor={theme.colors.bg} />
+        <StatusBar style="dark" backgroundColor={theme.colors.bg} />
         <Stack
           screenOptions={{
             headerStyle: { backgroundColor: theme.colors.card },

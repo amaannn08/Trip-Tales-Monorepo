@@ -1,54 +1,61 @@
-import { directory, feed } from "@/features/community";
+import {
+  directory,
+  feed,
+  getDestinationOverview,
+  resolveCommunitySlug,
+} from "@/features/community";
 import { Action } from "@/features/community/controls";
+import { DestinationSummaryCard } from "@/features/community/destination-summary";
 import { currentUser } from "@/features/auth";
 import { Feed } from "@/features/posts/feed";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { admin } from "@/shared/admin";
-import Link from "next/link";
+
 export default async function Group({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const slug = (await params).slug.toLowerCase(),
-    user = await currentUser();
-  const group = (await directory(user?.id)).find((g) => g.slug === slug);
-  if (!group) notFound();
+  const slug = (await params).slug.toLowerCase();
+  const user = await currentUser();
+  const groups = await directory(user?.id);
+  const group = groups.find((g) => g.slug === slug);
+
+  if (!group) {
+    const resolved = resolveCommunitySlug(slug);
+    if (resolved && resolved !== slug && groups.some((g) => g.slug === resolved)) {
+      redirect("/t/" + resolved);
+    }
+    notFound();
+  }
+
   const path = "communities/" + slug;
   const query = new URLSearchParams({ community: slug, mode: "latest" });
-  const members =
+
+  const [overview, initialFeed, membersResult] = await Promise.all([
+    getDestinationOverview(slug),
+    feed(user?.id, query),
     group.role === "owner"
-      ? (
-          await admin()
-            .from("members")
-            .select("*,profiles(display_name)")
-            .eq("community", slug)
-            .neq("role", "owner")
-        ).data
-      : [];
-  return (
-    <>
-      <div className="box">
-        <h1>t/{group.name}</h1>
-        <p>{group.description}</p>
-        <p>{group.rules}</p>
-        <div className="actions">
-          {!["owner", "banned"].includes(group.role) && (
-            <Action
-              path={path + "/membership"}
-              method={group.role ? "DELETE" : "PUT"}
-            >
-              {group.role ? "Leave" : "Join"}
-            </Action>
-          )}
-          <Link href={"/posts/new?community=" + slug}>Create post</Link>
-          <Action path="me/relationships" body={{ kind: "mute", target: slug }}>
-            Mute
-          </Action>
-        </div>
-        {members?.map((m) => (
+      ? admin()
+          .from("members")
+          .select("*,profiles(display_name)")
+          .eq("community", slug)
+          .neq("role", "owner")
+      : Promise.resolve({ data: [] }),
+  ]);
+
+  const members = membersResult.data ?? [];
+  const moderationNode = members.length ? (
+    <div className="mt-4 border-t border-zinc-800/80 pt-3">
+      <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+        Member Moderation
+      </div>
+      <div className="space-y-2">
+        {members.map((m) => (
           <div key={m.user_id} className="actions">
-            {m.profiles.display_name} · {m.role}
+            <span>
+              {m.profiles.display_name} · {m.role}
+            </span>
             {["member", "moderator", "banned"].map((role) => (
               <Action
                 key={role}
@@ -61,7 +68,17 @@ export default async function Group({
           </div>
         ))}
       </div>
-      <Feed initial={await feed(user?.id, query)} query={query.toString()} />
+    </div>
+  ) : null;
+
+  return (
+    <>
+      <DestinationSummaryCard
+        group={group}
+        overview={overview}
+        moderationNode={moderationNode}
+      />
+      <Feed initial={initialFeed} query={query.toString()} />
     </>
   );
 }

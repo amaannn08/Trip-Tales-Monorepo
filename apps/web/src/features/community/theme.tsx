@@ -10,6 +10,8 @@ export function Theme() {
   }, []);
   return (
     <button
+      type="button"
+      className="icon-btn"
       title={"Theme: " + mode}
       aria-label={"Theme: " + mode}
       onClick={() => {

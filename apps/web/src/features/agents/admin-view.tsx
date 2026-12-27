@@ -467,9 +467,9 @@ export function AdminPackagesView({
                       style={{
                         padding: "6px 12px",
                         borderRadius: 999,
-                        border: "1px solid var(--line)",
-                        background: active ? "var(--accent)" : "var(--paper)",
-                        color: active ? "#fff" : "var(--ink)",
+                        border: "1px solid var(--line-strong)",
+                        background: active ? "var(--accent)" : "var(--surface-2)",
+                        color: active ? "var(--accent-ink)" : "var(--ink)",
                         fontSize: 13,
                         fontWeight: 600,
                       }}
@@ -546,7 +546,7 @@ export function AdminPackagesView({
                     style={{
                       display: "grid",
                       gap: 8,
-                      gridTemplateColumns: "90px 1fr auto",
+                      gridTemplateColumns: "90px minmax(0, 1fr) auto",
                       alignItems: "start",
                       padding: 12,
                       background: "var(--cloud)",
@@ -601,13 +601,14 @@ export function AdminPackagesView({
                     {itinerary.length > 1 && (
                       <button
                         type="button"
+                        className="btn-secondary"
                         aria-label="Remove day"
                         onClick={() =>
                           setItinerary((prev) =>
                             prev.filter((_, i) => i !== idx),
                           )
                         }
-                        style={{ padding: 8 }}
+                        style={{ padding: "8px 10px" }}
                       >
                         <Trash2 size={16} />
                       </button>

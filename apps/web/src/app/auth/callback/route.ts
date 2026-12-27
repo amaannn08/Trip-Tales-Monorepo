@@ -1,19 +1,20 @@
-import { destination } from "@/features/auth";
-import { client } from "@/shared/server";
-import { config } from "@/shared/config";
+import { completeAuthCallback } from "@/features/auth";
 import { NextResponse, type NextRequest } from "next/server";
+
 export async function GET(request: NextRequest) {
-  const code = request.nextUrl.searchParams.get("code");
-  const ok =
-    code &&
-    !(await (await client(true)).auth.exchangeCodeForSession(code)).error;
-  const response = NextResponse.redirect(
-    config().origin +
-      (ok
-        ? destination(request.cookies.get("trip-return")?.value)
-        : "/login?error=google"),
-    { headers: { "Cache-Control": "private, no-store" } },
-  );
+  const { searchParams, origin } = request.nextUrl;
+  const redirectUrl = await completeAuthCallback({
+    code: searchParams.get("code"),
+    tokenHash: searchParams.get("token_hash"),
+    type: searchParams.get("type"),
+    errorParam: searchParams.get("error"),
+    cookieNext: request.cookies.get("trip-return")?.value,
+    queryNext: searchParams.get("next"),
+    requestOrigin: origin,
+  });
+  const response = NextResponse.redirect(redirectUrl, {
+    headers: { "Cache-Control": "private, no-store" },
+  });
   response.cookies.set("trip-return", "", {
     path: "/auth/callback",
     maxAge: 0,

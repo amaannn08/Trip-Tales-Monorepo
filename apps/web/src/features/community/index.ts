@@ -1,6 +1,30 @@
 import { admin, ApiError } from "@/shared/admin";
+import type { Json } from "@/shared/database";
+import {
+  searchPackages,
+  type AgentPackageWithAgent,
+  type HubTransportStop,
+} from "../agents";
+import type { NoteCategory } from "../knowledge";
 import { stories } from "../posts";
 import { z } from "zod";
+import {
+  DESTINATION_COMMUNITY_SLUGS,
+  DESTINATION_COMMUNITY_SPECS,
+  getDestinationSpec,
+  matchesCommunityDestination,
+  resolveCommunitySlug,
+  resolveHubSlug,
+} from "./destinations";
+
+export {
+  DESTINATION_COMMUNITY_SLUGS,
+  DESTINATION_COMMUNITY_SPECS,
+  getDestinationSpec,
+  matchesCommunityDestination,
+  resolveCommunitySlug,
+  resolveHubSlug,
+};
 
 const slug = z
   .string()
@@ -24,15 +48,30 @@ export async function checked<T>(
 }
 export async function directory(user?: string) {
   const db = admin();
-  const [groups, members] = await Promise.all([
+  const [groups, members, postRows] = await Promise.all([
     checked(db.from("communities").select("*,members(count)").order("name")),
     user
       ? checked(db.from("members").select("community,role").eq("user_id", user))
       : [],
+    db
+      .from("posts")
+      .select("community")
+      .eq("status", "published")
+      .eq("removed", false)
+      .not("community", "is", null)
+      .limit(5000)
+      .then((res) => (res.error ? [] : (res.data ?? []))),
   ]);
+  const postCounts = new Map<string, number>();
+  for (const row of postRows) {
+    if (row.community) {
+      postCounts.set(row.community, (postCounts.get(row.community) ?? 0) + 1);
+    }
+  }
   return (groups ?? []).map((g) => ({
     ...g,
     role: members?.find((m) => m.community === g.slug)?.role ?? null,
+    post_count: postCounts.get(g.slug) ?? 0,
   }));
 }
 async function notify(
@@ -96,12 +135,57 @@ export async function activity(viewer: string | undefined, ids: string[]) {
     }),
   );
 }
+async function findUntaggedDestinationPostIds(
+  communitySlug: string,
+  excludeIds: string[],
+): Promise<string[]> {
+  const db = admin();
+  const spec = getDestinationSpec(communitySlug);
+  const terms = Array.from(
+    new Set([communitySlug, ...(spec?.aliases ?? [])]),
+  ).slice(0, 12);
+  const orClause = terms
+    .map((term) => `destination.ilike.%${term.replace(/[%_,()]/g, "")}%`)
+    .join(",");
+
+  let query = db
+    .from("posts")
+    .select("id,destination,title,tags")
+    .eq("status", "published")
+    .eq("removed", false)
+    .is("community", null);
+
+  if (orClause) {
+    query = query.or(orClause);
+  }
+
+  const { data, error } = await query
+    .order("published_at", { ascending: false, nullsFirst: false })
+    .limit(60);
+  if (error || !data) return [];
+
+  const excluded = new Set(excludeIds);
+  return data
+    .filter(
+      (row) =>
+        !excluded.has(row.id) &&
+        matchesCommunityDestination(
+          communitySlug,
+          row.destination,
+          row.title,
+          row.tags,
+        ),
+    )
+    .map((row) => row.id);
+}
+
 export async function feed(
   viewer: string | undefined,
   params: URLSearchParams,
 ) {
   const db = admin();
   const mode = params.get("mode") || "home";
+  const communitySlug = params.get("community")?.trim().toLowerCase() || null;
   const offset = z.coerce
     .number()
     .int()
@@ -111,16 +195,44 @@ export async function feed(
   const { data, error } = await db.rpc("community_feed", {
     viewer_id: viewer ?? null,
     feed_mode: mode,
-    group_slug: params.get("community"),
+    group_slug: communitySlug,
     profile_name: params.get("username"),
     folder: params.get("collection"),
     start_at: offset,
   });
   if (error) throw error;
-  const ids: string[] = data.map((item: { story_id: string }) => item.story_id);
+  const ids: string[] = (data ?? []).map(
+    (item: { story_id: string }) => item.story_id,
+  );
+
+  let combinedIds = ids;
+  if (communitySlug && mode !== "saved" && ids.length < 13) {
+    const fallbackIds = await findUntaggedDestinationPostIds(
+      communitySlug,
+      ids,
+    );
+    if (fallbackIds.length) {
+      let fallbackOffset = 0;
+      if (offset > 0 && ids.length === 0) {
+        const { count } = await db
+          .from("posts")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "published")
+          .eq("removed", false)
+          .eq("community", communitySlug);
+        fallbackOffset = Math.max(0, offset - (count ?? 0));
+      }
+      const remaining = Math.max(0, 13 - ids.length);
+      combinedIds = [
+        ...ids,
+        ...fallbackIds.slice(fallbackOffset, fallbackOffset + remaining),
+      ];
+    }
+  }
+
   return {
-    items: await stories(ids.slice(0, 12)),
-    nextCursor: ids.length > 12 ? String(offset + 12) : null,
+    items: await stories(combinedIds.slice(0, 12)),
+    nextCursor: combinedIds.length > 12 ? String(offset + 12) : null,
     searchMode: "feed",
   };
 }
@@ -455,6 +567,250 @@ export async function social(
 }
 export function isAdmin(uid: string) {
   return process.env.ADMIN_USER_IDS?.split(",").includes(uid) ?? false;
+}
+
+export interface DestinationOverviewNote {
+  id: string;
+  title: string;
+  summary: string;
+  category: NoteCategory;
+  place: string;
+  relatedPlace: string | null;
+  url: string;
+  publisher: string;
+  kind: "official" | "traveller_report";
+  publishedOn: string | null;
+  checkedOn: string;
+}
+
+export interface DestinationOverview {
+  communitySlug: string;
+  hubSlug: string;
+  name: string;
+  state: string | null;
+  summary: string;
+  permitsRequired: string | null;
+  bestMonths: number[];
+  avoidMonths: number[];
+  avgDailyBudgetInr: number | null;
+  nearestAirports: HubTransportStop[];
+  nearestStations: HubTransportStop[];
+  officialNotes: DestinationOverviewNote[];
+  travellerNotes: DestinationOverviewNote[];
+  notesByCategory: Partial<Record<NoteCategory, DestinationOverviewNote[]>>;
+  packages: AgentPackageWithAgent[];
+}
+
+const NOTE_CATEGORY_PRIORITY: Record<NoteCategory, number> = {
+  permits: 0,
+  scam_alert: 1,
+  transport: 2,
+  budget: 3,
+  tips: 4,
+  stay: 5,
+  itinerary: 6,
+  food: 7,
+  general: 8,
+};
+
+function parseTransportStops(value: Json): HubTransportStop[] {
+  if (!Array.isArray(value)) return [];
+  const stops: HubTransportStop[] = [];
+  for (const item of value) {
+    if (
+      item &&
+      typeof item === "object" &&
+      !Array.isArray(item) &&
+      typeof item.code === "string" &&
+      typeof item.name === "string"
+    ) {
+      stops.push({
+        code: item.code,
+        name: item.name,
+        distanceKm: Number(item.distanceKm) || 0,
+        driveMinutes: Number(item.driveMinutes) || 0,
+      });
+    }
+  }
+  return stops;
+}
+
+function unwrapSingle<T>(value: T | T[] | null | undefined): T | null {
+  if (!value) return null;
+  return Array.isArray(value) ? (value[0] ?? null) : value;
+}
+
+function normalizeNoteCategory(value: string | null | undefined): NoteCategory {
+  if (
+    value === "permits" ||
+    value === "transport" ||
+    value === "budget" ||
+    value === "itinerary" ||
+    value === "stay" ||
+    value === "tips" ||
+    value === "scam_alert" ||
+    value === "food"
+  ) {
+    return value;
+  }
+  return "general";
+}
+
+/**
+ * Loads the destination hub metadata, curated official/traveller knowledge notes,
+ * and up to 3 matching verified travel agent packages for a travel spot subreddit.
+ */
+export async function getDestinationOverview(
+  slug: string,
+): Promise<DestinationOverview | null> {
+  const normalized = slug.trim().toLowerCase();
+  if (!normalized) return null;
+
+  const spec = getDestinationSpec(normalized);
+  const resolvedHubSlug = resolveHubSlug(normalized);
+  const communitySlug = spec?.slug ?? normalized;
+  const candidateHubSlugs = Array.from(
+    new Set(spec ? [spec.hubSlug, spec.slug] : [resolvedHubSlug, normalized]),
+  );
+
+  const db = admin();
+  const hubCandidatesResult = await db
+    .from("destination_hubs")
+    .select("*")
+    .in("slug", candidateHubSlugs);
+
+  let hubRow =
+    (hubCandidatesResult.data ?? []).find((h) => h.slug === resolvedHubSlug) ??
+    hubCandidatesResult.data?.[0] ??
+    null;
+
+  if (!hubRow) {
+    const aliasResult = await db
+      .from("destination_hubs")
+      .select("*")
+      .contains("aliases", [normalized])
+      .limit(1);
+    hubRow = aliasResult.data?.[0] ?? null;
+  }
+
+  const placeSlugs = Array.from(
+    new Set(
+      spec
+        ? spec.knowledgePlaceSlugs
+        : [hubRow?.slug ?? resolvedHubSlug, normalized].filter(Boolean),
+    ),
+  );
+  const safePlaces = placeSlugs.filter((p) => /^[a-z0-9-]+$/.test(p));
+  const noteOrClause = safePlaces
+    .flatMap((p) => [`place.eq.${p}`, `related_place.eq.${p}`])
+    .join(",");
+
+  const packageQuery = spec?.packageQuery ?? hubRow?.name ?? normalized;
+
+  const [notesRes, packages] = await Promise.all([
+    noteOrClause
+      ? db
+          .from("knowledge_notes")
+          .select(
+            "id,title,summary,category,place,related_place,knowledge_sources!inner(url,publisher,kind,published_on,checked_on)",
+          )
+          .or(noteOrClause)
+          .limit(24)
+      : Promise.resolve({ data: [], error: null }),
+    searchPackages({ destination: packageQuery, limit: 3 })
+      .then((items) => items.filter((pkg) => pkg.agent.verified).slice(0, 3))
+      .catch(() => [] as AgentPackageWithAgent[]),
+  ]);
+
+  type RawSource = {
+    url: string;
+    publisher: string;
+    kind: string;
+    published_on: string | null;
+    checked_on: string;
+  };
+  type RawNote = {
+    id: string;
+    title: string;
+    summary: string;
+    category: string | null;
+    place: string;
+    related_place: string | null;
+    knowledge_sources: RawSource | RawSource[] | null;
+  };
+
+  const seenNoteIds = new Set<string>();
+  const notes: DestinationOverviewNote[] = [];
+  for (const row of (notesRes.data ?? []) as unknown as RawNote[]) {
+    if (seenNoteIds.has(row.id)) continue;
+    const src = unwrapSingle(row.knowledge_sources);
+    if (!src) continue;
+    seenNoteIds.add(row.id);
+    notes.push({
+      id: row.id,
+      title: row.title,
+      summary: row.summary,
+      category: normalizeNoteCategory(row.category),
+      place: row.place,
+      relatedPlace: row.related_place,
+      url: src.url,
+      publisher: src.publisher,
+      kind: src.kind === "official" ? "official" : "traveller_report",
+      publishedOn: src.published_on,
+      checkedOn: src.checked_on,
+    });
+  }
+
+  notes.sort((a, b) => {
+    const kindDiff =
+      (a.kind === "official" ? 0 : 1) - (b.kind === "official" ? 0 : 1);
+    if (kindDiff !== 0) return kindDiff;
+    const catDiff =
+      NOTE_CATEGORY_PRIORITY[a.category] - NOTE_CATEGORY_PRIORITY[b.category];
+    if (catDiff !== 0) return catDiff;
+    return a.id.localeCompare(b.id);
+  });
+
+  if (!hubRow && notes.length === 0 && packages.length === 0) {
+    return null;
+  }
+
+  const officialNotes = notes.filter((n) => n.kind === "official");
+  const travellerNotes = notes.filter((n) => n.kind === "traveller_report");
+  const notesByCategory: Partial<
+    Record<NoteCategory, DestinationOverviewNote[]>
+  > = {};
+  for (const note of notes) {
+    const bucket = notesByCategory[note.category] ?? [];
+    bucket.push(note);
+    notesByCategory[note.category] = bucket;
+  }
+
+  const displayName =
+    hubRow?.name ??
+    normalized.charAt(0).toUpperCase() + normalized.slice(1).replace(/_/g, " ");
+
+  return {
+    communitySlug,
+    hubSlug: hubRow?.slug ?? resolvedHubSlug,
+    name: displayName,
+    state: hubRow?.state ?? null,
+    summary: hubRow?.summary ?? "",
+    permitsRequired: hubRow?.permits_required ?? null,
+    bestMonths: hubRow?.best_months ?? [],
+    avoidMonths: hubRow?.avoid_months ?? [],
+    avgDailyBudgetInr: hubRow?.avg_daily_budget_inr ?? null,
+    nearestAirports: hubRow
+      ? parseTransportStops(hubRow.nearest_airports)
+      : [],
+    nearestStations: hubRow
+      ? parseTransportStops(hubRow.nearest_stations)
+      : [],
+    officialNotes,
+    travellerNotes,
+    notesByCategory,
+    packages,
+  };
 }
 
 export async function findPublicNames(query: string) {

@@ -2,6 +2,14 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { parseArgs } from "node:util";
 import { published } from "../../apps/web/src/features/posts/schema.ts";
+import { resolveCommunitySlug as resolveDestinationCommunity } from "../../apps/web/src/features/community/destinations.ts";
+
+export function resolveCommunitySlug(destination, options) {
+  return resolveDestinationCommunity(destination, {
+    fallbackIndia: true,
+    ...options,
+  });
+}
 
 const require = createRequire(
   new URL("../../apps/web/package.json", import.meta.url),
@@ -75,7 +83,12 @@ function reviewedRows(input) {
       if (seen.has(thread_id))
         throw Error("Duplicate Reddit thread " + thread_id);
       seen.add(thread_id);
+      const community = resolveCommunitySlug(entry.destination, {
+        title: entry.title,
+        tags: entry.tags,
+      });
       const story = published.parse({
+        ...(community ? { community } : {}),
         title: entry.title,
         destination: entry.destination,
         description: entry.description,
@@ -170,6 +183,7 @@ const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
     apply: { type: "boolean" },
+    hosted: { type: "boolean" },
     only: { type: "string" },
     limit: { type: "string" },
     restore: { type: "boolean" },

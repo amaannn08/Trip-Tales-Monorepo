@@ -207,13 +207,9 @@ export function PackagesCatalog({
           </button>
           <button
             type="button"
+            className="btn-secondary"
             onClick={handleReset}
             disabled={busy}
-            style={{
-              padding: "12px 16px",
-              borderRadius: 12,
-              border: "1px solid var(--line)",
-            }}
           >
             Reset
           </button>
@@ -606,7 +602,7 @@ export function PackageDetailView({
                 padding: 0,
                 display: "grid",
                 gap: 8,
-                gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))",
               }}
             >
               {pkg.highlights.map((h) => (
@@ -657,7 +653,7 @@ export function PackageDetailView({
         style={{
           display: "grid",
           gap: 24,
-          gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))",
         }}
       >
         <div>
