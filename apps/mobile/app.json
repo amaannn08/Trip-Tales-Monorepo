@@ -13,7 +13,7 @@
       "enabled": true,
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0,
-      "url": "https://u.expo.dev/${EXPO_PROJECT_ID}"
+      "url": "https://u.expo.dev/3f36d9fb-ed97-4df1-beee-6abd47219ae8"
     },
     "plugins": [
       "expo-router",
@@ -26,10 +26,20 @@
       "package": "com.triptales.app",
       "adaptiveIcon": {
         "backgroundColor": "#09090B"
-      }
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "ios": {
       "bundleIdentifier": "com.triptales.app"
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "3f36d9fb-ed97-4df1-beee-6abd47219ae8"
+      }
+    },
+    "owner": "amaannn"
   }
 }
