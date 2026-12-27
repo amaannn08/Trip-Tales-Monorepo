@@ -3,11 +3,6 @@ name: Android APK Build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths:
-      - "apps/mobile/app.json"
-      - "apps/mobile/package.json"
-      - "apps/mobile/eas.json"
     tags:
       - "v*"
 
@@ -130,7 +125,7 @@ jobs:
         with:
           name: trip-tales-android-apk
           path: apps/mobile/trip-tales.apk
-          retention-days: 30
+          retention-days: 7
 
       - name: Attach APK to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
