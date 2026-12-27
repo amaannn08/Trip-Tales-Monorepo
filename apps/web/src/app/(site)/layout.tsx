@@ -14,6 +14,7 @@ import {
   MessageSquareText,
   ShieldCheck,
   BusFront,
+  Briefcase,
   Settings,
 } from "lucide-react";
 import { currentUser } from "@/features/auth";
@@ -35,6 +36,13 @@ export default async function Layout({
         .eq("seen", false)
     : { count: 0 };
   const joined = groups.filter((g) => g.role && g.role !== "banned");
+  const topNav = [
+    ["/", "Home"],
+    ["/explore", "Explore"],
+    ["/ask", "Ask AI"],
+    ["/plan", "Plan"],
+    ["/packages", "Packages"],
+  ] as const;
   const links = [
     ["/", House, "Home"],
     ["/?mode=popular", Flame, "Popular"],
@@ -42,6 +50,7 @@ export default async function Layout({
     ["/communities", Users, "Communities"],
     ["/ask", MessageSquareText, "Ask Trip Tales"],
     ["/plan", Route, "My trips"],
+    ["/packages", Briefcase, "Packages"],
     ["/travel", BusFront, "Compare travel"],
     ["/saved", Bookmark, "Saved"],
     ["/my-posts", NotebookPen, "My posts"],
@@ -55,6 +64,13 @@ export default async function Layout({
           <MountainSnow />
           Trip Tales
         </Link>
+        <div className="topnav" aria-label="Primary navigation">
+          {topNav.map(([url, label]) => (
+            <Link key={url} href={url}>
+              {label}
+            </Link>
+          ))}
+        </div>
         <form action="/explore" className="global">
           <Search />
           <input
@@ -69,11 +85,15 @@ export default async function Layout({
           <Plus />
           Create
         </Link>
-        <Link aria-label="Notifications" href="/notifications">
+        <Link
+          aria-label="Notifications"
+          href="/notifications"
+          className="icon-btn"
+        >
           <Bell />
           {count || ""}
         </Link>
-        <Link href={user ? "/account" : "/login"}>
+        <Link href={user ? "/account" : "/login"} className="signin-link">
           {user ? "Account" : "Sign in"}
         </Link>
       </header>
@@ -123,8 +143,8 @@ export default async function Layout({
         {[
           ["/", House, "Home"],
           ["/explore", Compass, "Explore"],
-          ["/posts/new", Plus, "Create"],
           ["/ask", MessageSquareText, "Ask AI"],
+          ["/packages", Briefcase, "Packages"],
           ["/account", Users, "Me"],
         ].map(([url, Icon, name]) => (
           <Link href={String(url)} key={String(url)}>

@@ -2,6 +2,16 @@ import { plans } from "@/features/planning";
 import { chat } from "@/features/assistant";
 import { weather, compare, locations, route } from "@/features/travel";
 import {
+  createAgent,
+  createInquiry,
+  createPackage,
+  getPackage,
+  listAgents,
+  listHubs,
+  listUserInquiries,
+  searchPackages,
+} from "@/features/agents";
+import {
   social,
   directory,
   discussion,
@@ -85,10 +95,23 @@ async function dispatch(request: NextRequest, parts: string[]) {
     return locations(nextUrl.searchParams.get("q"));
   if (method === "GET" && resource === "travel" && id === "weather")
     return weather(nextUrl.searchParams.get("place"));
+  if (method === "GET" && resource === "packages" && parts.length === 1)
+    return { items: await searchPackages(nextUrl.searchParams) };
+  if (method === "GET" && resource === "packages" && parts.length === 2) {
+    const pkg = await getPackage(id);
+    if (!pkg) throw new ApiError("Package not found.", 404);
+    return pkg;
+  }
+  if (method === "GET" && resource === "agents" && parts.length === 1)
+    return { items: await listAgents() };
+  if (method === "GET" && resource === "hubs" && parts.length === 1)
+    return { items: await listHubs(nextUrl.searchParams.get("q")) };
   const user = await currentUser();
   if (!user) throw new ApiError("Sign in to continue.", 401);
   if (parts.join("/") === "me/posts" && method === "GET")
     return { items: await stories(undefined, user.id) };
+  if (method === "GET" && resource === "inquiries" && parts.length === 1)
+    return { items: await listUserInquiries(user.id) };
 
   if (
     method !== "GET" &&
@@ -112,6 +135,12 @@ async function dispatch(request: NextRequest, parts: string[]) {
     return id === "routes"
       ? route(body.origin, body.destination)
       : compare(id, body);
+  if (method === "POST" && resource === "inquiries" && parts.length === 1)
+    return createInquiry(user.id, body);
+  if (method === "POST" && resource === "agents" && parts.length === 1)
+    return createAgent(user.id, body);
+  if (method === "POST" && resource === "packages" && parts.length === 1)
+    return createPackage(user.id, body);
   if (
     resource !== "posts" ||
     ["vote", "comments", "save", "report", "moderate", "poll"].includes(

@@ -37,8 +37,63 @@ export const handoff = {
   trains: "https://www.irctc.co.in/",
   buses: "https://www.redbus.in/",
 };
+export type AirportHub = {
+  code: string;
+  name: string;
+  city: string;
+  alternateCodes?: readonly string[];
+};
+
+export type StationHub = {
+  code: string;
+  name: string;
+  city: string;
+  alternateCodes?: readonly string[];
+};
+
+export type TransitHubResolution = {
+  origin: string;
+  destination: string;
+  originAirport: AirportHub | null;
+  originStation: StationHub | null;
+  destAirport: AirportHub | null;
+  destStation: StationHub | null;
+  lastMileNote: string;
+  permitsRequired: string | null;
+  bestMonths: string;
+  avgDailyBudgetInr: number;
+  knownOrigin: boolean;
+  knownDestination: boolean;
+};
+
+export const deepLink = z.object({
+  provider: z.string().max(100),
+  label: z.string().max(200),
+  url: z.url(),
+});
+
+export type DeepLink = z.infer<typeof deepLink>;
+
+export function validLink(input: string, hosts: readonly string[]): boolean {
+  try {
+    const url = new URL(input);
+    return (
+      url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      hosts.includes(url.hostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
 export type Result = {
   offers: z.infer<typeof offer>[];
   providersUnavailable: number;
   link: string;
+  hubs?: TransitHubResolution;
+  deepLinks?: DeepLink[];
+  guidance?: string;
+  mode?: "live" | "cached" | "fallback";
 };

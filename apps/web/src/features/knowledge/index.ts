@@ -7,6 +7,27 @@ export const sourceUrl = z.url().refine((url) => {
   return parsed.protocol === "https:" && !parsed.username && !parsed.password;
 });
 
+export const noteCategories = [
+  "general",
+  "permits",
+  "transport",
+  "budget",
+  "itinerary",
+  "stay",
+  "tips",
+  "scam_alert",
+  "food",
+] as const;
+
+export type NoteCategory = (typeof noteCategories)[number];
+
+export interface FindDestinationNotesOptions {
+  destination?: string;
+  category?: NoteCategory;
+}
+
+const noteCategorySchema = z.enum(noteCategories);
+
 const notes = z.array(
   z.object({
     id: z.string(),
@@ -20,15 +41,33 @@ const notes = z.array(
     place: z.string(),
     related_place: z.string().nullable(),
     relation: z.enum(["has_stop", "route_to"]).nullable(),
+    category: noteCategorySchema.default("general"),
   }),
 );
 
-export async function findDestinationNotes(question: string) {
-  const vector = await embed(question, "query").catch(() => null);
+export type DestinationNote = z.output<typeof notes>[number];
+
+export async function findDestinationNotes(
+  question: string,
+  opts?: FindDestinationNotesOptions,
+) {
+  const destination = opts?.destination?.trim() || undefined;
+  const category = opts?.category
+    ? noteCategorySchema.parse(opts.category)
+    : undefined;
+  const embedInput = destination ? `${destination} ${question}`.trim() : question;
+  const vector = embedInput.trim()
+    ? await embed(embedInput, "query").catch(() => null)
+    : null;
+  const queryVector = vector ? JSON.stringify(vector) : undefined;
+
   const { data, error } = await admin().rpc("find_destination_notes", {
     question,
-    ...(vector ? { query_vector: vector } : {}),
+    ...(queryVector ? { query_vector: queryVector } : {}),
+    ...(destination ? { destination_filter: destination } : {}),
+    ...(category ? { category_filter: category } : {}),
   });
   if (error) throw error;
-  return notes.parse(data);
+  const parsed = notes.parse(data);
+  return category ? parsed.filter((note) => note.category === category) : parsed;
 }

@@ -9,6 +9,84 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      agent_packages: {
+        Row: {
+          active: boolean;
+          agent_id: string;
+          best_months: number[];
+          created_at: string;
+          customizable: boolean;
+          destination: string;
+          duration_days: number;
+          duration_nights: number;
+          exclusions: string[];
+          highlights: string[];
+          id: string;
+          inclusions: string[];
+          itinerary_summary: NonNullable<Json>;
+          max_pax: number;
+          min_pax: number;
+          price_inr_minor: number;
+          price_scope: string;
+          slug: string;
+          states: string[];
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          agent_id: string;
+          best_months?: number[];
+          created_at?: string;
+          customizable?: boolean;
+          destination: string;
+          duration_days: number;
+          duration_nights: number;
+          exclusions?: string[];
+          highlights?: string[];
+          id?: string;
+          inclusions?: string[];
+          itinerary_summary?: NonNullable<Json>;
+          max_pax?: number;
+          min_pax?: number;
+          price_inr_minor: number;
+          price_scope?: string;
+          slug: string;
+          states?: string[];
+          title: string;
+        };
+        Update: {
+          active?: boolean;
+          agent_id?: string;
+          best_months?: number[];
+          created_at?: string;
+          customizable?: boolean;
+          destination?: string;
+          duration_days?: number;
+          duration_nights?: number;
+          exclusions?: string[];
+          highlights?: string[];
+          id?: string;
+          inclusions?: string[];
+          itinerary_summary?: NonNullable<Json>;
+          max_pax?: number;
+          min_pax?: number;
+          price_inr_minor?: number;
+          price_scope?: string;
+          slug?: string;
+          states?: string[];
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "agent_packages_agent_id_fkey";
+            columns: ["agent_id"];
+            isOneToOne: false;
+            referencedRelation: "travel_agents";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       audit_events: {
         Row: {
           action: string | null;
@@ -238,6 +316,52 @@ export type Database = {
           },
         ];
       };
+      destination_hubs: {
+        Row: {
+          aliases: string[];
+          avg_daily_budget_inr: number;
+          avoid_months: number[];
+          best_months: number[];
+          created_at: string;
+          name: string;
+          nearest_airports: NonNullable<Json>;
+          nearest_stations: NonNullable<Json>;
+          permits_required: string | null;
+          slug: string;
+          state: string;
+          summary: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          aliases?: string[];
+          avg_daily_budget_inr: number;
+          avoid_months?: number[];
+          best_months?: number[];
+          created_at?: string;
+          name: string;
+          nearest_airports?: NonNullable<Json>;
+          nearest_stations?: NonNullable<Json>;
+          permits_required?: string | null;
+          slug: string;
+          state: string;
+          summary: string;
+        };
+        Update: {
+          aliases?: string[];
+          avg_daily_budget_inr?: number;
+          avoid_months?: number[];
+          best_months?: number[];
+          created_at?: string;
+          name?: string;
+          nearest_airports?: NonNullable<Json>;
+          nearest_stations?: NonNullable<Json>;
+          permits_required?: string | null;
+          slug?: string;
+          state?: string;
+          summary?: string;
+        };
+        Relationships: [];
+      };
       embedding_jobs: {
         Row: {
           attempts: number;
@@ -367,6 +491,7 @@ export type Database = {
       };
       knowledge_notes: {
         Row: {
+          category: string;
           embedding: string | null;
           id: string;
           place: string;
@@ -379,6 +504,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          category?: string;
           embedding?: string | null;
           id: string;
           place: string;
@@ -390,6 +516,7 @@ export type Database = {
           title: string;
         };
         Update: {
+          category?: string;
           embedding?: string | null;
           id?: string;
           place?: string;
@@ -524,6 +651,7 @@ export type Database = {
       messages: {
         Row: {
           body: string;
+          cards: NonNullable<Json>;
           conversation_id: string | null;
           created_at: string | null;
           feedback: number | null;
@@ -534,6 +662,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           body: string;
+          cards?: NonNullable<Json>;
           conversation_id?: string | null;
           created_at?: string | null;
           feedback?: number | null;
@@ -543,6 +672,7 @@ export type Database = {
         };
         Update: {
           body?: string;
+          cards?: NonNullable<Json>;
           conversation_id?: string | null;
           created_at?: string | null;
           feedback?: number | null;
@@ -592,6 +722,67 @@ export type Database = {
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      package_inquiries: {
+        Row: {
+          agent_id: string;
+          budget_inr_minor: number | null;
+          conversation_id: string | null;
+          created_at: string;
+          id: string;
+          notes: string;
+          origin_city: string;
+          package_id: string;
+          pax: number;
+          status: string;
+          travel_start: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agent_id: string;
+          budget_inr_minor?: number | null;
+          conversation_id?: string | null;
+          created_at?: string;
+          id?: string;
+          notes?: string;
+          origin_city: string;
+          package_id: string;
+          pax?: number;
+          status?: string;
+          travel_start?: string | null;
+          user_id: string;
+        };
+        Update: {
+          agent_id?: string;
+          budget_inr_minor?: number | null;
+          conversation_id?: string | null;
+          created_at?: string;
+          id?: string;
+          notes?: string;
+          origin_city?: string;
+          package_id?: string;
+          pax?: number;
+          status?: string;
+          travel_start?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "package_inquiries_agent_id_fkey";
+            columns: ["agent_id"];
+            isOneToOne: false;
+            referencedRelation: "travel_agents";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "package_inquiries_package_id_fkey";
+            columns: ["package_id"];
+            isOneToOne: false;
+            referencedRelation: "agent_packages";
             referencedColumns: ["id"];
           },
         ];
@@ -1029,6 +1220,58 @@ export type Database = {
           },
         ];
       };
+      travel_agents: {
+        Row: {
+          active: boolean;
+          bio: string;
+          city: string;
+          created_at: string;
+          email: string | null;
+          id: string;
+          name: string;
+          owner_user_id: string | null;
+          rating_avg: number;
+          slug: string;
+          states_covered: string[];
+          verified: boolean;
+          website: string | null;
+          whatsapp: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          bio?: string;
+          city: string;
+          created_at?: string;
+          email?: string | null;
+          id?: string;
+          name: string;
+          owner_user_id?: string | null;
+          rating_avg?: number;
+          slug: string;
+          states_covered?: string[];
+          verified?: boolean;
+          website?: string | null;
+          whatsapp?: string | null;
+        };
+        Update: {
+          active?: boolean;
+          bio?: string;
+          city?: string;
+          created_at?: string;
+          email?: string | null;
+          id?: string;
+          name?: string;
+          owner_user_id?: string | null;
+          rating_avg?: number;
+          slug?: string;
+          states_covered?: string[];
+          verified?: boolean;
+          website?: string | null;
+          whatsapp?: string | null;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -1105,8 +1348,14 @@ export type Database = {
         }[];
       };
       find_destination_notes: {
-        Args: { query_vector?: string; question: string };
+        Args: {
+          category_filter?: string;
+          destination_filter?: string;
+          query_vector?: string;
+          question: string;
+        };
         Returns: {
+          category: string;
           checked_on: string;
           excerpt: string;
           id: string;

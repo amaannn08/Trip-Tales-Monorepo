@@ -4,13 +4,32 @@
     "slug": "trip-tales",
     "scheme": "triptales",
     "version": "0.1.0",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#09090B",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0,
+      "url": "https://u.expo.dev/${EXPO_PROJECT_ID}"
+    },
     "plugins": [
       "expo-router",
       "expo-secure-store",
       "expo-image-picker",
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-updates"
     ],
-    "android": { "package": "app.triptales.mobile" },
-    "ios": { "bundleIdentifier": "app.triptales.mobile" }
+    "android": {
+      "package": "com.triptales.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#09090B"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "com.triptales.app"
+    }
   }
 }

@@ -1,8 +1,12 @@
 @import "tailwindcss";
+:root {
+  color-scheme: dark;
+}
 body {
   font-family: "DM Sans Variable", sans-serif;
-  background: #fbfaf6;
-  color: #143d39;
+  background: #09090b;
+  color: #f4f4f6;
+  -webkit-font-smoothing: antialiased;
 }
 main {
   display: grid;
@@ -16,12 +20,12 @@ aside {
   flex-direction: column;
   justify-content: space-between;
   padding: clamp(30px, 5vw, 90px);
-  color: white;
+  color: #f4f4f6;
   background:
-    linear-gradient(180deg, #082c3399, transparent 40%, #012f32ba),
-    linear-gradient(#427a76, #1c5557),
+    linear-gradient(180deg, rgba(9, 9, 11, 0.72), rgba(9, 9, 11, 0.25) 45%, rgba(9, 9, 11, 0.88)),
+    linear-gradient(135deg, rgba(249, 115, 22, 0.2), rgba(9, 9, 11, 0.65)),
     url(/mountains.jpg) center/cover;
-  background-blend-mode: normal, color, normal;
+  border-right: 1px solid #1e1e26;
 }
 .brand,
 .caption,
@@ -40,49 +44,58 @@ h1 {
   letter-spacing: -0.04em;
 }
 em {
-  color: #ffdb98;
+  color: #fb923c;
 }
 .journey {
   position: absolute;
   top: 20%;
   left: 0;
   width: 95%;
-  color: #fff9;
+  color: rgba(244, 244, 246, 0.55);
 }
 .journey svg:last-child {
   position: absolute;
   top: 8%;
   left: 85%;
   transform: rotate(30deg);
-  color: white;
+  color: #f97316;
 }
 section {
   display: grid;
   place-items: center;
   padding: 40px 7%;
+  background: #09090b;
 }
 .panel {
-  width: min(100%, 410px);
+  width: min(100%, 420px);
   overflow-wrap: anywhere;
+  background: #121217;
+  border: 1px solid #1e1e26;
+  border-radius: 20px;
+  padding: clamp(24px, 3.5vw, 36px);
 }
 h1 {
   font-size: clamp(32px, 3.25vw, 46px);
   letter-spacing: -0.045em;
   line-height: 1.12;
   margin: 14px 0;
+  color: #f4f4f6;
 }
 p,
 small,
 .divider {
-  color: #566e69;
+  color: #a1a1aa;
 }
 p {
-  margin-bottom: 34px;
+  margin-bottom: 28px;
 }
 label,
 button {
   font-size: 15px;
   font-weight: 600;
+}
+label {
+  color: #f4f4f6;
 }
 button {
   cursor: pointer;
@@ -94,10 +107,11 @@ button:disabled {
 .google,
 .primary,
 input {
-  border: 1px solid #cad4cf;
-  background: white;
+  border: 1px solid #272732;
+  background: #18181f;
+  color: #f4f4f6;
   border-radius: 12px;
-  height: 54px;
+  height: 52px;
   width: 100%;
 }
 .google,
@@ -106,15 +120,21 @@ input {
   align-items: center;
   justify-content: center;
   gap: 12px;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.google:hover {
+  background: #1e1e26;
+  border-color: #363646;
 }
 .primary {
-  background: #10695e;
-  color: white;
+  background: #f97316;
+  color: #09090b;
   margin-top: 20px;
   border: none;
+  font-weight: 700;
 }
 .primary:hover {
-  background: #09574f;
+  background: #fb923c;
 }
 .divider,
 .links {
@@ -129,7 +149,7 @@ input {
 .divider:after {
   content: "";
   height: 1px;
-  background: #d9dfda;
+  background: #1e1e26;
   flex: 1;
 }
 .field {
@@ -137,9 +157,9 @@ input {
 }
 .field svg {
   position: absolute;
-  top: 18px;
+  top: 17px;
   left: 16px;
-  color: #66827b;
+  color: #a1a1aa;
 }
 input {
   display: block;
@@ -147,6 +167,9 @@ input {
   padding: 0 46px;
   font-size: 16px;
   font-weight: 400;
+}
+input::placeholder {
+  color: #71717a;
 }
 .code {
   font-size: 26px;
@@ -161,21 +184,23 @@ small {
   font-size: 14px;
 }
 [role="alert"] {
-  color: #a4361b;
+  color: #f87171;
   margin-top: 12px;
 }
 :focus-visible {
-  outline: 3px solid #328679;
-  outline-offset: 3px;
+  outline: 2px solid #f97316;
+  outline-offset: 2px;
 }
 @media (max-width: 760px) {
   main {
     grid-template-columns: 100%;
-    grid-template-rows: 24svh auto;
+    grid-template-rows: 22svh auto;
   }
   aside {
     justify-content: center;
     align-items: center;
+    border-right: none;
+    border-bottom: 1px solid #1e1e26;
   }
   .caption,
   .journey {
@@ -183,6 +208,6 @@ small {
   }
   section {
     align-items: start;
-    padding-top: 7vh;
+    padding-top: 5vh;
   }
 }

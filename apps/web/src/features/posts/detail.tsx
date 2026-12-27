@@ -1,27 +1,62 @@
 import type { Story } from "./schema";
 import Image from "next/image";
+import Link from "next/link";
+import { MapPin, Sparkles } from "lucide-react";
+
 export function Detail({ item }: { item: Story }) {
   const source = item.reddit_story_sources;
+  const extra = item as Story & {
+    source_url?: string | null;
+    reddit_thread_id?: string | null;
+  };
+  const isReddit = Boolean(
+    source || extra.source_url?.includes("reddit.com") || extra.reddit_thread_id,
+  );
+  const askQuery = [
+    `Plan a trip like "${item.title}" to ${item.destination}`,
+    item.duration_days ? `for ${item.duration_days} days` : "",
+    item.budget_per_person != null
+      ? `with budget ${item.currency} ${item.budget_per_person} per person`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <article>
-      <div className="place">
-        {item.origin && item.origin + " → "}
-        {item.destination}
+      <div className="detail-header-row">
+        <div className="place" style={{ margin: 0 }}>
+          <MapPin size={15} />
+          {item.origin && item.origin + " → "}
+          {item.destination}
+        </div>
+        {isReddit && <span className="reddit-badge">From Reddit</span>}
       </div>
       <h1>{item.title}</h1>
-      <p>
-        {item.profiles.display_name}{" "}
+      <p className="muted">
+        {item.profiles.display_name}
         {item.published_at &&
           " · " + new Date(item.published_at).toLocaleDateString("en-GB")}
       </p>
       {source && (
-        <p>
-          From r/{source.subreddit}
-          {source.posted_on && " · " + source.posted_on} ·{" "}
+        <div className="detail-reddit-bar">
+          <span className="reddit-badge">From Reddit</span>
+          <span>
+            r/{source.subreddit}
+            {source.posted_on && " · " + source.posted_on}
+          </span>
           <a href={source.url} target="_blank" rel="noopener noreferrer">
             Read the original Reddit thread
           </a>
-        </p>
+        </div>
+      )}
+      {!source && extra.source_url && (
+        <div className="detail-reddit-bar">
+          <span className="reddit-badge">From Reddit</span>
+          <a href={extra.source_url} target="_blank" rel="noopener noreferrer">
+            Read the original Reddit thread
+          </a>
+        </div>
       )}
       <div className="gallery">
         {item.post_media.map(
@@ -53,6 +88,23 @@ export function Detail({ item }: { item: Story }) {
           .map((v, i) => (
             <span key={i}>{v}</span>
           ))}
+      </div>
+      <div className="detail-ask-bar">
+        <div>
+          <strong>Want a custom version of this trip?</strong>
+          <div className="muted" style={{ fontSize: 13 }}>
+            Get routes, permits, stays &amp; budget breakdown in English or
+            Hinglish.
+          </div>
+        </div>
+        <Link
+          className="cta"
+          style={{ textDecoration: "none" }}
+          href={"/ask?q=" + encodeURIComponent(askQuery)}
+        >
+          <Sparkles size={15} />
+          Ask AI about this trip
+        </Link>
       </div>
       <p className="whitespace-pre-wrap">{item.description}</p>
       {source && source.replies.length > 0 && (

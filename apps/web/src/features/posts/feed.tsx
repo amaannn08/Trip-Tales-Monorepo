@@ -2,9 +2,38 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Interactions, useStats } from "../community/controls";
-import { Search, MapPin, SlidersHorizontal } from "lucide-react";
+import {
+  Search,
+  MapPin,
+  SlidersHorizontal,
+  Sparkles,
+  Calendar,
+  Wallet,
+} from "lucide-react";
 import { currencies, groups, type Story } from "./schema";
 import type { search } from "../search";
+
+function isRedditStory(item: Story): boolean {
+  const extra = item as Story & {
+    source_url?: string | null;
+    reddit_thread_id?: string | null;
+  };
+  return Boolean(
+    item.reddit_story_sources ||
+      extra.source_url?.includes("reddit.com") ||
+      extra.reddit_thread_id,
+  );
+}
+
+function askPrompt(item: Story): string {
+  const parts = [`Tell me more about ${item.destination || item.title}`];
+  if (item.duration_days) parts.push(`for ${item.duration_days} days`);
+  if (item.budget_per_person != null) {
+    parts.push(`around ${item.currency} ${item.budget_per_person} per person`);
+  }
+  return parts.join(" ");
+}
+
 export function Cards({
   items,
   mine = false,
@@ -17,6 +46,7 @@ export function Cards({
     <div className="stories">
       {items.map((item) => {
         const href = "/posts/" + item.id + (mine ? "/edit" : "");
+        const reddit = isRedditStory(item);
         return (
           <div className="story" key={item.id}>
             <div className="byline">
@@ -41,13 +71,29 @@ export function Cards({
                   {item.published_at
                     ? new Date(item.published_at).toLocaleDateString("en-GB")
                     : "Draft"}
+                  {reddit && (
+                    <>
+                      {" "}
+                      ·{" "}
+                      {item.reddit_story_sources?.subreddit
+                        ? `r/${item.reddit_story_sources.subreddit} · `
+                        : ""}
+                      <span>Via Reddit</span>
+                    </>
+                  )}
                 </div>
               </div>
-              <span>
+              <span
+                className={
+                  reddit && !item.pinned
+                    ? "byline-badge reddit-badge"
+                    : "byline-badge pill-badge"
+                }
+              >
                 {item.pinned
                   ? "Pinned"
-                  : item.reddit_story_sources
-                    ? "Via Reddit"
+                  : reddit
+                    ? "From Reddit"
                     : item.flair || item.post_type}
               </span>
             </div>
@@ -68,25 +114,48 @@ export function Cards({
                 ))}
               </div>
             )}
-            <div className="place">
-              <MapPin size={16} />
-              {[
-                item.destination,
-                item.duration_days && item.duration_days + " days",
-                item.budget_per_person != null &&
-                  item.currency + " " + item.budget_per_person + " / person",
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+            <div className="meta-chips">
+              {item.destination && (
+                <span className="meta-chip meta-chip-place">
+                  <MapPin size={13} />
+                  {item.destination}
+                </span>
+              )}
+              {item.duration_days && (
+                <span className="meta-chip">
+                  <Calendar size={13} />
+                  {item.duration_days} days
+                </span>
+              )}
+              {item.budget_per_person != null && (
+                <span className="meta-chip">
+                  <Wallet size={13} />
+                  {item.currency}{" "}
+                  {item.budget_per_person.toLocaleString("en-IN")} / person
+                </span>
+              )}
             </div>
             {mine ? (
-              <Link href={href}>Edit {item.status}</Link>
+              <div className="interactions">
+                <Link href={href}>Edit {item.status}</Link>
+              </div>
             ) : (
-              <Interactions
-                post={item}
-                stats={stats[item.id]}
-                reload={reload}
-              />
+              <>
+                <Interactions
+                  post={item}
+                  stats={stats[item.id]}
+                  reload={reload}
+                />
+                <div style={{ marginTop: 10, display: "flex", justifyContent: "flex-end" }}>
+                  <Link
+                    className="meta-chip meta-chip-place"
+                    href={"/ask?q=" + encodeURIComponent(askPrompt(item))}
+                  >
+                    <Sparkles size={13} />
+                    Ask AI about this trip
+                  </Link>
+                </div>
+              </>
             )}
           </div>
         );
