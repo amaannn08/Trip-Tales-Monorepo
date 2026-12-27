@@ -83,19 +83,11 @@ export function Cards({
                   )}
                 </div>
               </div>
-              <span
-                className={
-                  reddit && !item.pinned
-                    ? "byline-badge reddit-badge"
-                    : "byline-badge pill-badge"
-                }
-              >
-                {item.pinned
-                  ? "Pinned"
-                  : reddit
-                    ? "From Reddit"
-                    : item.flair || item.post_type}
-              </span>
+              {(item.pinned || !reddit) && (
+                <span className="byline-badge pill-badge">
+                  {item.pinned ? "Pinned" : item.flair || item.post_type}
+                </span>
+              )}
             </div>
             <Link href={href}>
               <h2>{item.title || "Untitled draft"}</h2>

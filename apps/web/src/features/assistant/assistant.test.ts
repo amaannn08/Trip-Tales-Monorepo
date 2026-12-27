@@ -4,6 +4,7 @@ import {
   chat,
   chatCardsSchema,
   extractTripIntent,
+  getRegionalCircuit,
   orchestrateTripContext,
   parseChatCards,
   selectLlmEndpoints,
@@ -275,6 +276,96 @@ describe("orchestrateTripContext", () => {
     expect(result.references[0].sourceType).toBe("official");
     expect(result.references[1].sourceType).toBe("traveller_report");
   });
+
+  it("includes regionalCircuit with Tsomgo/Nathula/Pelling for 4-day Gangtok/Sikkim and Lachung/Yumthang for 5-day", async () => {
+    const fourDayQ = "Delhi se Gangtok jana hai 4 din ke liye";
+    const fourDayIntent = extractTripIntent(fourDayQ);
+    const fourDayRes = await orchestrateTripContext({
+      question: fourDayQ,
+      intent: fourDayIntent,
+    });
+
+    const fourDayCircuit = fourDayRes.groundedContext.regionalCircuit;
+    expect(fourDayCircuit).not.toBeNull();
+    expect(fourDayCircuit?.baseHub).toBe("Gangtok");
+    const fourDayText = JSON.stringify(fourDayCircuit);
+    expect(fourDayText).toContain("Tsomgo");
+    expect(fourDayText).toContain("Nathula");
+    expect(fourDayText).toContain("Pelling");
+
+    const fourDayOffline = buildOfflineAnswer({
+      question: fourDayQ,
+      intent: fourDayIntent,
+      orchestrated: fourDayRes,
+    });
+    expect(fourDayOffline).toContain("## 4-Day Delhi → Gangtok Itinerary");
+    expect(fourDayOffline).toContain("Tsomgo");
+    expect(fourDayOffline).toContain("Nathula");
+    expect(fourDayOffline).toContain("Pelling");
+    expect(fourDayOffline).toContain("### Estimated Budget Breakdown");
+
+    const fiveDayQ = "5 days Sikkim trip from Kolkata";
+    const fiveDayIntent = extractTripIntent(fiveDayQ);
+    const fiveDayRes = await orchestrateTripContext({
+      question: fiveDayQ,
+      intent: fiveDayIntent,
+    });
+
+    const fiveDayText = JSON.stringify(fiveDayRes.groundedContext.regionalCircuit);
+    expect(fiveDayText).toContain("Tsomgo");
+    expect(fiveDayText).toContain("Nathula");
+    expect(fiveDayText).toContain("Lachung");
+    expect(fiveDayText).toContain("Yumthang");
+
+    const fiveDayOffline = buildOfflineAnswer({
+      question: fiveDayQ,
+      intent: fiveDayIntent,
+      orchestrated: fiveDayRes,
+    });
+    expect(fiveDayOffline).toContain("Lachung");
+    expect(fiveDayOffline).toContain("Yumthang");
+  });
+
+  it("includes Cherrapunji, Nongriat, and Dawki in regionalCircuit and offline fallback for Shillong/Meghalaya", async () => {
+    const q = "5 days Shillong trip from Delhi";
+    const intent = extractTripIntent(q);
+    const res = await orchestrateTripContext({ question: q, intent });
+
+    const circuitText = JSON.stringify(res.groundedContext.regionalCircuit);
+    expect(circuitText).toContain("Cherrapunji");
+    expect(circuitText).toContain("Nongriat");
+    expect(circuitText).toContain("Dawki");
+
+    const offline = buildOfflineAnswer({
+      question: q,
+      intent,
+      orchestrated: res,
+    });
+    expect(offline).toContain("Cherrapunji");
+    expect(offline).toContain("Nongriat");
+    expect(offline).toContain("Dawki");
+  });
+
+  it("resolves regional circuits across major Indian regions", () => {
+    expect(getRegionalCircuit("Tawang", 6)?.permitLeadTime).toContain(
+      "eilp.arunachal.gov.in",
+    );
+    const leh = getRegionalCircuit("Leh", 5);
+    expect(JSON.stringify(leh)).toContain("Nubra");
+    expect(JSON.stringify(leh)).toContain("Pangong");
+    expect(JSON.stringify(getRegionalCircuit("Port Blair", 5))).toContain(
+      "Havelock",
+    );
+    expect(JSON.stringify(getRegionalCircuit("Manali", 4))).toContain("Sissu");
+    expect(JSON.stringify(getRegionalCircuit("Spiti", 6))).toContain("Kaza");
+    expect(JSON.stringify(getRegionalCircuit("Kerala", 5))).toContain("Munnar");
+    expect(JSON.stringify(getRegionalCircuit("Kashmir", 5))).toContain(
+      "Gulmarg",
+    );
+    expect(JSON.stringify(getRegionalCircuit("Rajasthan", 5))).toContain(
+      "Jaisalmer",
+    );
+  });
 });
 
 describe("selectLlmEndpoints", () => {
@@ -428,9 +519,9 @@ describe("chat orchestration & persistence", () => {
     expect(calledUrl).toBe(
       "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
     );
-    expect(JSON.parse(String(calledInit.body)).model).toBe(
-      "gemini-2.5-flash-lite",
-    );
+    const parsedBody = JSON.parse(String(calledInit.body));
+    expect(parsedBody.model).toBe("gemini-2.5-flash-lite");
+    expect(parsedBody.max_tokens).toBe(1800);
 
     const assistantInsert = insertedPayloads.find(
       (p) => p.role === "assistant",

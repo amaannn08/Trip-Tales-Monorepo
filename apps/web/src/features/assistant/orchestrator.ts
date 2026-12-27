@@ -10,6 +10,7 @@ import {
   type TransitHubResolution,
 } from "../travel";
 import type { ChatCard } from "./cards";
+import { getRegionalCircuit, type RegionalCircuit } from "./circuits";
 import type { TripIntent } from "./router";
 
 export type AssistantReference = {
@@ -28,6 +29,7 @@ export type AssistantReference = {
 export type GroundedContext = {
   intent: TripIntent;
   hubs: TransitHubResolution | null;
+  regionalCircuit: RegionalCircuit | null;
   weather: {
     place: string;
     dates: string[];
@@ -173,6 +175,9 @@ export async function orchestrateTripContext({
   const origin = intent.origin?.trim();
   const hubs = destination
     ? resolveTransitHubs(origin || "", destination)
+    : null;
+  const regionalCircuit = destination
+    ? getRegionalCircuit(destination, intent.days)
     : null;
   const { start, end } = resolveDefaultDates(intent);
   const searchOrigin = origin || "India";
@@ -346,6 +351,7 @@ export async function orchestrateTripContext({
   const groundedContext: GroundedContext = {
     intent,
     hubs,
+    regionalCircuit,
     weather: weatherData,
     flights: flightsResult
       ? {

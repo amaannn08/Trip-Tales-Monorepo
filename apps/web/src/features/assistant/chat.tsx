@@ -1,18 +1,37 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, type KeyboardEvent } from "react";
 import Link from "next/link";
 import {
+  AlertCircle,
   AlertTriangle,
+  ArrowUp,
   ArrowUpRight,
   Calendar,
+  Check,
+  ChevronDown,
+  ChevronUp,
   Compass,
+  Copy,
+  MapPin,
+  Menu,
+  MessageSquare,
   PackageCheck,
+  Pencil,
   Plane,
+  Plus,
+  RotateCcw,
   ShieldCheck,
+  Sparkles,
+  Square,
+  ThumbsDown,
+  ThumbsUp,
   TrainFront,
+  Trash2,
+  X,
 } from "lucide-react";
-import { api, Action } from "../community/controls";
+import { TripTalesMark } from "@/shared/ui/logo";
+import { api } from "../community/controls";
 import type {
   AgentPackagesCard,
   ChatCard,
@@ -21,22 +40,55 @@ import type {
   PermitAlertCard,
   TrainsCard,
 } from "./cards";
+import { MarkdownContent } from "./markdown";
+
+type ConversationSummary = {
+  id: string;
+  title: string;
+};
+
+type MessageSource = {
+  title: string;
+  id: string;
+  url?: string;
+  sourceType?: "official" | "traveller_report";
+};
 
 type Message = {
   role: string;
   body: string;
   id: string;
+  feedback?: number | null;
   cards?: ChatCard[];
   sources?: {
     tools: string[];
-    stories: {
-      title: string;
-      id: string;
-      url?: string;
-      sourceType?: "official" | "traveller_report";
-    }[];
+    stories: MessageSource[];
   };
 };
+
+const STARTER_PROMPTS = [
+  {
+    tag: "Permits & Circuit",
+    prompt:
+      "5-day Sikkim circuit from Delhi (Gangtok, Nathula, Lachung & Pelling)",
+    icon: Compass,
+  },
+  {
+    tag: "Budget & Nature",
+    prompt: "4-day Meghalaya trip from Kolkata under ₹18k",
+    icon: Sparkles,
+  },
+  {
+    tag: "High Altitude",
+    prompt: "6-day Ladakh itinerary with acclimatization & permits",
+    icon: MapPin,
+  },
+  {
+    tag: "Coast & Transit",
+    prompt: "3-day South & North Goa split from Mumbai",
+    icon: Plane,
+  },
+] as const;
 
 function safeExternalUrl(url: string): string | null {
   try {
@@ -64,7 +116,7 @@ function scopeText(scope: string): string {
 
 function PermitAlertCardView({ card }: { card: PermitAlertCard }) {
   return (
-    <div className="rounded-2xl border border-[var(--alert-amber-border)] bg-[var(--alert-amber-bg)] p-4 text-[var(--alert-amber-body)] shadow-sm">
+    <div className="rounded-2xl border border-[var(--alert-amber-border)] bg-[var(--alert-amber-bg)] p-4 text-[var(--alert-amber-body)] shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-[var(--alert-amber-ink)] font-semibold text-sm">
           <AlertTriangle size={16} />
@@ -166,7 +218,7 @@ function DeepLinkRow({
 
 function FlightsCardView({ card }: { card: FlightsCard }) {
   return (
-    <div className="rounded-2xl border border-[var(--badge-sky-border)] bg-[var(--surface-2)] p-4 text-[var(--ink)] shadow-sm">
+    <div className="rounded-2xl border border-[var(--badge-sky-border)] bg-[var(--surface-2)] p-4 text-[var(--ink)] shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-[var(--badge-sky-ink)] font-semibold text-sm">
           <Plane size={16} />
@@ -196,7 +248,7 @@ function FlightsCardView({ card }: { card: FlightsCard }) {
 
 function TrainsCardView({ card }: { card: TrainsCard }) {
   return (
-    <div className="rounded-2xl border border-[var(--badge-emerald-border)] bg-[var(--surface-2)] p-4 text-[var(--ink)] shadow-sm">
+    <div className="rounded-2xl border border-[var(--badge-emerald-border)] bg-[var(--surface-2)] p-4 text-[var(--ink)] shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-[var(--badge-emerald-ink)] font-semibold text-sm">
           <TrainFront size={16} />
@@ -226,7 +278,7 @@ function TrainsCardView({ card }: { card: TrainsCard }) {
 
 function AgentPackagesCardView({ card }: { card: AgentPackagesCard }) {
   return (
-    <div className="rounded-2xl border border-[var(--badge-teal-border)] bg-[var(--surface-2)] p-4 text-[var(--ink)] shadow-sm">
+    <div className="rounded-2xl border border-[var(--badge-teal-border)] bg-[var(--surface-2)] p-4 text-[var(--ink)] shadow-xs">
       <div className="flex items-center justify-between gap-2 text-[var(--badge-teal-ink)] font-semibold text-sm">
         <div className="flex items-center gap-2">
           <PackageCheck size={16} />
@@ -306,13 +358,11 @@ function ItineraryActionCardView({ card }: { card: ItineraryActionCard }) {
   const href = `/plan?${params.toString()}`;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--badge-indigo-border)] bg-[var(--surface-2)] p-4 text-[var(--ink)] shadow-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--badge-indigo-border)] bg-[var(--surface-2)] p-4 text-[var(--ink)] shadow-xs">
       <div className="space-y-1">
         <div className="flex items-center gap-2 text-sm font-semibold text-[var(--badge-indigo-ink)]">
           <Compass size={16} />
-          <span>
-            Ready to build your {card.destination} itinerary?
-          </span>
+          <span>Ready to build your {card.destination} itinerary?</span>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--hint)]">
           {card.origin && <span>From {card.origin}</span>}
@@ -340,7 +390,7 @@ function ItineraryActionCardView({ card }: { card: ItineraryActionCard }) {
 function ChatCardsList({ cards }: { cards?: ChatCard[] }) {
   if (!cards || cards.length === 0) return null;
   return (
-    <div className="mt-3 space-y-3">
+    <div className="mt-4 space-y-3">
       {cards.map((card, index) => {
         switch (card.type) {
           case "permit_alert":
@@ -365,41 +415,219 @@ function ChatCardsList({ cards }: { cards?: ChatCard[] }) {
   );
 }
 
-export function Assistant({ hosted }: { hosted: boolean }) {
-  const [rooms, setRooms] = useState<{ id: string; title: string }[]>([]),
-    [room, setRoom] = useState(""),
-    [messages, setMessages] = useState<Message[]>([]),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  const abort = useRef<AbortController | null>(null);
+function SourcesFooter({
+  sources,
+}: {
+  sources?: Message["sources"];
+}) {
+  const [open, setOpen] = useState(true);
+  const stories = sources?.stories ?? [];
+  const tools = sources?.tools ?? [];
 
-  function update() {
+  if (stories.length === 0 && tools.length === 0) return null;
+
+  return (
+    <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--surface-2)]/65 px-3.5 py-2.5">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center justify-between gap-2 bg-transparent border-0 p-0 rounded-none text-xs font-semibold text-[var(--hint)] hover:bg-transparent hover:border-transparent"
+      >
+        <span className="flex items-center gap-2">
+          <span>
+            Sources {stories.length > 0 ? `(${stories.length})` : ""}
+          </span>
+          {tools.length > 0 && (
+            <span className="font-normal text-[11px] text-[var(--hint)]">
+              · {tools.join(" · ")}
+            </span>
+          )}
+        </span>
+        {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+      </button>
+
+      {open && stories.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
+          {stories.map((s, i) => {
+            const externalHref = s.url ? safeExternalUrl(s.url) : null;
+            const badgeText =
+              s.sourceType === "official" ? "Official" : "Community";
+            const chipClass =
+              "inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1 text-xs text-[var(--ink)] hover:border-[var(--line-strong)] hover:text-[var(--accent-hover)] transition-colors";
+            const label = `[${i + 1}] ${s.title}`;
+
+            return externalHref ? (
+              <a
+                key={s.id}
+                id={`source-${i + 1}`}
+                href={externalHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={chipClass}
+              >
+                <span className="font-medium truncate max-w-[260px] sm:max-w-[340px]">
+                  {label}
+                </span>
+                <span className="rounded bg-[var(--surface-2)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--hint)]">
+                  {badgeText}
+                </span>
+                <ArrowUpRight size={12} className="shrink-0 text-[var(--hint)]" />
+              </a>
+            ) : (
+              <Link
+                key={s.id}
+                id={`source-${i + 1}`}
+                href={"/posts/" + s.id}
+                className={chipClass}
+              >
+                <span className="font-medium truncate max-w-[260px] sm:max-w-[340px]">
+                  {label}
+                </span>
+                <span className="rounded bg-[var(--surface-2)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--hint)]">
+                  {badgeText}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Assistant({
+  hosted,
+  initialQuery = "",
+}: {
+  hosted: boolean;
+  initialQuery?: string;
+}) {
+  const [rooms, setRooms] = useState<ConversationSummary[]>([]);
+  const [room, setRoom] = useState("");
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState(initialQuery);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [feedbackMap, setFeedbackMap] = useState<Record<string, number>>({});
+
+  const abort = useRef<AbortController | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  function refreshRooms() {
     api("conversations")
-      .then(setRooms)
-      .catch((e) => setError(e.message));
+      .then((list) => setRooms(Array.isArray(list) ? list : []))
+      .catch((e) => setError((e as Error).message));
   }
 
   useEffect(() => {
-    update();
+    refreshRooms();
   }, []);
 
-  async function send(question: string) {
-    if (!question.trim() || busy) return;
+  useEffect(() => {
+    if (initialQuery) {
+      textareaRef.current?.focus();
+    }
+  }, [initialQuery]);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [input]);
+
+  useEffect(() => {
+    if (messages.length > 0 || busy) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages.length, busy]);
+
+  function startNewChat() {
+    if (busy) return;
+    setRoom("");
+    setMessages([]);
+    setError("");
+    setSidebarOpen(false);
+    textareaRef.current?.focus();
+  }
+
+  async function selectConversation(id: string) {
+    if (busy) return;
+    setSidebarOpen(false);
+    setError("");
+    if (!id) {
+      startNewChat();
+      return;
+    }
+    try {
+      setRoom(id);
+      const loaded = (await api("conversations/" + id)) as Message[];
+      setMessages(Array.isArray(loaded) ? loaded : []);
+      const restoredFeedback: Record<string, number> = {};
+      for (const msg of loaded ?? []) {
+        if (msg.feedback === 1 || msg.feedback === -1) {
+          restoredFeedback[msg.id] = msg.feedback;
+        }
+      }
+      setFeedbackMap(restoredFeedback);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function renameConversation(targetId: string, currentTitle: string) {
+    const title = prompt("Conversation title", currentTitle);
+    if (!title?.trim()) return;
+    try {
+      await api("conversations/" + targetId, "PATCH", { title: title.trim() });
+      refreshRooms();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function deleteConversation(targetId: string) {
+    if (!confirm("Delete conversation?")) return;
+    try {
+      await api("conversations/" + targetId, "DELETE");
+      if (room === targetId) {
+        setRoom("");
+        setMessages([]);
+      }
+      refreshRooms();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function send(rawQuestion: string) {
+    const question = rawQuestion.trim();
+    if (!question || busy) return;
+
     setBusy(true);
     setError("");
+    setInput("");
+
     const controller = new AbortController();
     abort.current = controller;
+
     try {
       const id =
         room ||
         (await api("conversations", "POST", { title: question.slice(0, 80) }))
           .id;
       setRoom(id);
-      update();
+      refreshRooms();
+
       setMessages((rows) => [
         ...rows,
         { id: crypto.randomUUID(), role: "user", body: question },
       ]);
+
       const res = await fetch("/api/v1/conversations/" + id + "/messages", {
         method: "POST",
         signal: controller.signal,
@@ -407,7 +635,7 @@ export function Assistant({ hosted }: { hosted: boolean }) {
         body: JSON.stringify({ message: question }),
       });
       const result = await res.json();
-      if (!res.ok) throw Error(result.error);
+      if (!res.ok) throw Error(result.error || "Unable to get a response");
       setMessages((rows) => [...rows, result]);
     } catch (e) {
       setError(controller.signal.aborted ? "Stopped" : (e as Error).message);
@@ -416,161 +644,460 @@ export function Assistant({ hosted }: { hosted: boolean }) {
     }
   }
 
-  return (
-    <div className="min-w-0 max-w-full">
-      <h1>Ask Trip Tales</h1>
-      <p>
-        Plan Indian trips in English or Hinglish with grounded permits, transit
-        hubs, and partner packages.{" "}
-        {hosted
-          ? "Hosted AI is enabled for this instance."
-          : "This instance uses local AI with grounded trip tools."}
-      </p>
-      <fieldset disabled={busy}>
-        <select
-          aria-label="Chat history"
-          value={room}
-          onChange={async (e) => {
-            const id = e.target.value;
-            setRoom(id);
-            setMessages(id ? await api("conversations/" + id) : []);
-          }}
-        >
-          <option value="">New chat</option>
-          {rooms.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.title}
-            </option>
-          ))}
-        </select>
-        {room && (
-          <div className="actions">
-            <button
-              onClick={async () => {
-                const title = prompt("Conversation title");
-                if (title) {
-                  await api("conversations/" + room, "PATCH", { title });
-                  update();
-                }
-              }}
-            >
-              Rename
-            </button>
-            <button
-              onClick={async () => {
-                if (confirm("Delete conversation?")) {
-                  await api("conversations/" + room, "DELETE");
-                  setRoom("");
-                  setMessages([]);
-                  update();
-                }
-              }}
-            >
-              Delete
-            </button>
-          </div>
-        )}
-      </fieldset>
-      {messages.map((m) => (
-        <div key={m.id} className="box">
-          <strong>{m.role === "user" ? "You" : "Trip Tales"}</strong>
-          <p className="whitespace-pre-wrap chat-message-body">{m.body}</p>
-          {m.role === "assistant" && <ChatCardsList cards={m.cards} />}
-          {m.sources?.stories && m.sources.stories.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2 text-xs">
-              {m.sources.stories.map((s, i) => {
-                const externalHref = s.url ? safeExternalUrl(s.url) : null;
-                return externalHref ? (
-                  <a
-                    key={s.id}
-                    href={externalHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline"
-                  >
-                    [{i + 1}] {s.title}
-                  </a>
-                ) : (
-                  <Link
-                    key={s.id}
-                    href={"/posts/" + s.id}
-                    className="underline"
-                  >
-                    [{i + 1}] {s.title}
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-          {m.role === "assistant" && (
-            <>
-              {m.sources?.tools && m.sources.tools.length > 0 && (
-                <small className="mt-2 block">
-                  {m.sources.tools.join(" · ")}
-                </small>
-              )}
-              <div className="actions">
-                <button onClick={() => navigator.clipboard.writeText(m.body)}>
-                  Copy
-                </button>
-                {[1, -1].map((value) => (
-                  <Action
-                    key={value}
-                    path={"conversations/" + room + "/feedback"}
-                    body={{ id: m.id, value }}
-                    after={() => setError("Feedback saved")}
-                  >
-                    {value === 1 ? "Helpful" : "Unhelpful"}
-                  </Action>
-                ))}
-                <Link href="/plan">Build a plan</Link>
-              </div>
-            </>
-          )}
-        </div>
-      ))}
-      {error && <p role="status">{error}</p>}
-      {busy ? (
+  async function submitFeedback(messageId: string, value: 1 | -1) {
+    if (!room) return;
+    const prev = feedbackMap[messageId];
+    setFeedbackMap((m) => ({ ...m, [messageId]: value }));
+    try {
+      await api("conversations/" + room + "/feedback", "PUT", {
+        id: messageId,
+        value,
+      });
+    } catch (e) {
+      setFeedbackMap((m) => {
+        const next = { ...m };
+        if (prev === undefined) delete next[messageId];
+        else next[messageId] = prev;
+        return next;
+      });
+      setError((e as Error).message);
+    }
+  }
+
+  async function copyMessage(messageId: string, body: string) {
+    try {
+      await navigator.clipboard.writeText(body);
+      setCopiedId(messageId);
+      setTimeout(() => {
+        setCopiedId((cur) => (cur === messageId ? null : cur));
+      }, 2000);
+    } catch {
+      setError("Could not copy to clipboard");
+    }
+  }
+
+  function handleComposerKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      void send(input);
+    }
+  }
+
+  const lastUserQuestion =
+    [...messages].reverse().find((m) => m.role === "user")?.body ?? "";
+
+  const sidebarContent = (
+    <div className="flex h-full flex-col">
+      <div className="p-3 border-b border-[var(--line)]">
         <button
           type="button"
-          className="btn-secondary"
-          onClick={() => abort.current?.abort()}
+          onClick={startNewChat}
+          disabled={busy}
+          className="cta w-full justify-center text-xs"
         >
-          Checking sources… Stop
+          <Plus size={15} />
+          <span>New Trip Chat</span>
         </button>
-      ) : (
-        <form
-          className="settings"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void send(String(new FormData(e.currentTarget).get("message")));
-            e.currentTarget.reset();
-          }}
-        >
-          <textarea
-            name="message"
-            required
-            placeholder="Delhi se Sikkim jana hai 4 din ke liye 20k budget..."
-            maxLength={2000}
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-2.5 space-y-1">
+        <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--hint)]">
+          Recent Chats
+        </div>
+        {rooms.length === 0 ? (
+          <p className="px-2 py-3 text-xs text-[var(--hint)] leading-relaxed m-0">
+            No saved trips yet. Ask a question to start a thread.
+          </p>
+        ) : (
+          rooms.map((r) => {
+            const active = r.id === room;
+            return (
+              <div
+                key={r.id}
+                className={`group flex items-center gap-1 rounded-xl border px-2 py-1.5 transition-colors ${
+                  active
+                    ? "bg-[var(--tint)] border-[var(--line-strong)]"
+                    : "bg-transparent border-transparent hover:bg-[var(--surface-2)]"
+                }`}
+              >
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void selectConversation(r.id)}
+                  className={`flex-1 min-w-0 flex items-center gap-2 bg-transparent border-0 p-0 rounded-none text-left justify-start text-[13px] hover:bg-transparent hover:border-transparent ${
+                    active
+                      ? "font-semibold text-[var(--accent-hover)]"
+                      : "font-medium text-[var(--ink)]"
+                  }`}
+                  title={r.title}
+                >
+                  <MessageSquare
+                    size={14}
+                    className="shrink-0 text-[var(--hint)]"
+                  />
+                  <span className="truncate">{r.title}</span>
+                </button>
+                <div className="flex items-center gap-0.5 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                  <button
+                    type="button"
+                    aria-label={`Rename ${r.title}`}
+                    disabled={busy}
+                    onClick={() => void renameConversation(r.id, r.title)}
+                    className="icon-btn h-6 w-6 rounded-md bg-transparent border-0 p-0 text-[var(--hint)] hover:bg-[var(--surface-3)] hover:text-[var(--ink)]"
+                  >
+                    <Pencil size={12} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Delete ${r.title}`}
+                    disabled={busy}
+                    onClick={() => void deleteConversation(r.id)}
+                    className="icon-btn h-6 w-6 rounded-md bg-transparent border-0 p-0 text-[var(--hint)] hover:bg-[var(--surface-3)] hover:text-[var(--danger-text)]"
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      <div className="border-t border-[var(--line)] px-3 py-2.5 text-[11.5px] text-[var(--hint)]">
+        {hosted
+          ? "Hosted AI · Grounded Trip Tools"
+          : "Local AI · Grounded Trip Tools"}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="relative flex h-[calc(100svh-144px)] md:h-[calc(100svh-92px)] min-h-[520px] w-full overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-xs">
+      {/* Desktop Left Thread Sidebar */}
+      <aside
+        aria-label="Trip chat threads"
+        className="hidden lg:flex w-[240px] shrink-0 flex-col border-r border-[var(--line)] bg-[var(--cloud)]/75"
+      >
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Collapsible Sidebar Drawer */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-40 flex lg:hidden">
+          <button
+            type="button"
+            aria-label="Close chat history"
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 bg-black/35 border-0 rounded-none p-0"
           />
-          <div className="actions">
-            <button className="cta">Send</button>
-            {messages.length > 0 && (
+          <aside
+            aria-label="Trip chat threads"
+            className="relative z-10 flex w-[272px] max-w-[85vw] flex-col border-r border-[var(--line)] bg-[var(--cloud)] shadow-xl"
+          >
+            <div className="flex items-center justify-between px-3 py-2.5 border-b border-[var(--line)]">
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--hint)]">
+                Trip Chats
+              </span>
               <button
                 type="button"
-                onClick={() =>
-                  send(
-                    [...messages].reverse().find((m) => m.role === "user")
-                      ?.body || "",
-                  )
-                }
+                aria-label="Close sidebar"
+                onClick={() => setSidebarOpen(false)}
+                className="icon-btn h-7 w-7 rounded-lg bg-transparent border-0 p-0 text-[var(--hint)] hover:bg-[var(--surface-2)]"
               >
-                Regenerate
+                <X size={16} />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0">{sidebarContent}</div>
+          </aside>
+        </div>
+      )}
+
+      {/* Main Chat Canvas */}
+      <section className="flex-1 min-w-0 flex flex-col bg-[var(--cloud)]/35">
+        {/* Compact Workspace Top Bar */}
+        <div className="shrink-0 flex items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--paper)] px-4 sm:px-6 py-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              aria-label="Toggle chat history"
+              onClick={() => setSidebarOpen((v) => !v)}
+              className="lg:hidden icon-btn h-8 w-8 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] text-[var(--ink)] p-0"
+            >
+              <Menu size={16} />
+            </button>
+            <h1 className="m-0 font-sans text-[16px] sm:text-[18px] font-bold tracking-tight text-[var(--ink)] truncate">
+              Ask Trip Tales
+            </h1>
+            <span className="hidden sm:inline-flex pill-badge text-[11px]">
+              English &amp; Hinglish
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {room && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={startNewChat}
+                className="lg:hidden inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)]"
+              >
+                <Plus size={13} />
+                <span>New</span>
               </button>
             )}
+            <Link
+              href="/plan"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-3 py-1 text-xs font-semibold text-[var(--ink)] hover:border-[var(--line-strong)] hover:text-[var(--accent-hover)]"
+            >
+              <Compass size={13} />
+              <span>Trip Planner</span>
+            </Link>
           </div>
-        </form>
-      )}
+        </div>
+
+        {/* Scrollable Message Stream or Empty Welcome State */}
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6">
+          {messages.length === 0 && !busy ? (
+            <div className="mx-auto flex min-h-full max-w-[780px] flex-col items-center justify-center py-4">
+              <TripTalesMark className="h-14 w-14 mb-4" />
+              <h2 className="m-0 text-center font-serif text-[26px] sm:text-[32px] font-normal tracking-tight text-[var(--ink)]">
+                Where are we planning next?
+              </h2>
+              <p className="mt-2 mb-0 max-w-[540px] text-center text-sm text-[var(--hint)] leading-relaxed">
+                Plan Indian trips in English or Hinglish with grounded ILP/PAP
+                permits, rail &amp; flight hubs, and verified partner packages.
+              </p>
+
+              <div className="mt-7 grid w-full max-w-[700px] grid-cols-1 gap-3 sm:grid-cols-2">
+                {STARTER_PROMPTS.map(({ tag, prompt, icon: Icon }) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void send(prompt)}
+                    className="group flex flex-col items-start justify-between gap-2 rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-4 text-left transition hover:border-[var(--accent)] hover:bg-[var(--paper)] shadow-xs"
+                  >
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-hover)]">
+                      <Icon size={12} />
+                      <span>{tag}</span>
+                    </span>
+                    <span className="text-[13.5px] font-medium leading-snug text-[var(--ink)] group-hover:text-[var(--accent-hover)]">
+                      {prompt}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="mx-auto max-w-[780px] space-y-6">
+              {messages.map((m) =>
+                m.role === "user" ? (
+                  <div key={m.id} className="flex justify-end">
+                    <div className="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-br-xs bg-[var(--accent)] px-4 py-3 text-[14.5px] leading-relaxed text-[var(--accent-ink)] shadow-xs whitespace-pre-wrap break-words">
+                      {m.body}
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    key={m.id}
+                    role="article"
+                    className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] px-4 sm:px-6 py-5 shadow-xs"
+                  >
+                    <div className="mb-3 flex items-center gap-2">
+                      <TripTalesMark className="h-5 w-5 shrink-0" />
+                      <span className="text-xs font-bold uppercase tracking-wider text-[var(--hint)]">
+                        Trip Tales
+                      </span>
+                    </div>
+
+                    <MarkdownContent
+                      content={m.body}
+                      references={m.sources?.stories}
+                    />
+
+                    <ChatCardsList cards={m.cards} />
+
+                    <SourcesFooter sources={m.sources} />
+
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-3">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void copyMessage(m.id, m.body)}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-1 text-xs font-medium text-[var(--hint)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]"
+                        >
+                          {copiedId === m.id ? (
+                            <>
+                              <Check size={13} />
+                              <span>Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy size={13} />
+                              <span>Copy</span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Helpful"
+                          aria-pressed={feedbackMap[m.id] === 1}
+                          onClick={() => void submitFeedback(m.id, 1)}
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                            feedbackMap[m.id] === 1
+                              ? "border-[var(--accent)] bg-[var(--tint)] text-[var(--accent-hover)]"
+                              : "border-[var(--line)] bg-[var(--surface-2)] text-[var(--hint)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]"
+                          }`}
+                        >
+                          <ThumbsUp size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Unhelpful"
+                          aria-pressed={feedbackMap[m.id] === -1}
+                          onClick={() => void submitFeedback(m.id, -1)}
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                            feedbackMap[m.id] === -1
+                              ? "border-[var(--danger-text)] bg-[var(--reddit-tint)] text-[var(--danger-text)]"
+                              : "border-[var(--line)] bg-[var(--surface-2)] text-[var(--hint)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]"
+                          }`}
+                        >
+                          <ThumbsDown size={13} />
+                        </button>
+                      </div>
+
+                      <Link
+                        href="/plan"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-hover)] hover:underline"
+                      >
+                        <Compass size={13} />
+                        <span>Build a full plan</span>
+                      </Link>
+                    </div>
+                  </div>
+                ),
+              )}
+
+              {busy && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] px-5 py-4 shadow-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <TripTalesMark className="h-5 w-5 animate-pulse shrink-0" />
+                      <span className="text-sm font-semibold text-[var(--ink)]">
+                        Checking routes, permits, stays &amp; packages...
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => abort.current?.abort()}
+                      className="btn-secondary text-xs py-1 px-3"
+                    >
+                      <Square size={11} />
+                      <span>Stop</span>
+                    </button>
+                  </div>
+                  <div className="mt-3 space-y-2">
+                    <div className="h-3 w-3/4 rounded-full bg-[var(--surface-2)] animate-pulse" />
+                    <div className="h-3 w-1/2 rounded-full bg-[var(--surface-2)] animate-pulse" />
+                  </div>
+                </div>
+              )}
+
+              <div ref={messagesEndRef} />
+            </div>
+          )}
+        </div>
+
+        {/* Error Banner */}
+        {error && (
+          <div className="shrink-0 px-4 sm:px-6 pb-2">
+            <div
+              role="status"
+              className="mx-auto flex max-w-[780px] items-center justify-between gap-2 rounded-xl border border-[var(--alert-amber-border)] bg-[var(--alert-amber-bg)] px-3.5 py-2 text-xs font-medium text-[var(--alert-amber-ink)]"
+            >
+              <span className="flex items-center gap-2">
+                <AlertCircle size={14} />
+                <span>{error}</span>
+              </span>
+              <button
+                type="button"
+                aria-label="Dismiss message"
+                onClick={() => setError("")}
+                className="icon-btn h-5 w-5 rounded bg-transparent border-0 p-0 text-[var(--alert-amber-ink)]"
+              >
+                <X size={13} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Sticky Bottom Composer */}
+        <div className="shrink-0 border-t border-[var(--line)] bg-[var(--paper)] px-4 sm:px-6 py-3">
+          <form
+            className="mx-auto max-w-[780px]"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send(input);
+            }}
+          >
+            <div className="rounded-2xl border border-[var(--line-strong)] bg-[var(--surface-2)]/65 px-3.5 pt-3 pb-2.5 transition-colors focus-within:border-[var(--accent)] focus-within:bg-[var(--paper)] shadow-xs">
+              <textarea
+                ref={textareaRef}
+                name="message"
+                rows={1}
+                required
+                disabled={busy}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleComposerKeyDown}
+                placeholder="Delhi se Sikkim jana hai 4 din ke liye 20k budget..."
+                maxLength={2000}
+                className="w-full min-h-[44px] max-h-[160px] resize-none border-0 bg-transparent p-0 m-0 rounded-none text-[14.5px] leading-relaxed text-[var(--ink)] placeholder:text-[var(--hint)] focus:outline-none"
+              />
+              <div className="mt-2 flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--line)]/60">
+                <span className="hidden sm:inline text-[11.5px] text-[var(--hint)]">
+                  Enter to send · Shift+Enter for new line
+                </span>
+                <div className="ml-auto flex items-center gap-2">
+                  {!busy && lastUserQuestion && (
+                    <button
+                      type="button"
+                      onClick={() => void send(lastUserQuestion)}
+                      className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--paper)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--line-strong)]"
+                    >
+                      <RotateCcw size={12} />
+                      <span>Regenerate</span>
+                    </button>
+                  )}
+                  {busy ? (
+                    <button
+                      type="button"
+                      onClick={() => abort.current?.abort()}
+                      className="btn-secondary text-xs"
+                    >
+                      <Square size={12} />
+                      <span>Stop</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      disabled={!input.trim()}
+                      className="cta text-xs"
+                    >
+                      <ArrowUp size={14} />
+                      <span>Send</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
     </div>
   );
 }

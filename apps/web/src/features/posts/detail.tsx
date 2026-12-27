@@ -30,7 +30,6 @@ export function Detail({ item }: { item: Story }) {
           {item.origin && item.origin + " → "}
           {item.destination}
         </div>
-        {isReddit && <span className="reddit-badge">From Reddit</span>}
       </div>
       <h1>{item.title}</h1>
       <p className="muted">
@@ -38,26 +37,6 @@ export function Detail({ item }: { item: Story }) {
         {item.published_at &&
           " · " + new Date(item.published_at).toLocaleDateString("en-GB")}
       </p>
-      {source && (
-        <div className="detail-reddit-bar">
-          <span className="reddit-badge">From Reddit</span>
-          <span>
-            r/{source.subreddit}
-            {source.posted_on && " · " + source.posted_on}
-          </span>
-          <a href={source.url} target="_blank" rel="noopener noreferrer">
-            Read the original Reddit thread
-          </a>
-        </div>
-      )}
-      {!source && extra.source_url && (
-        <div className="detail-reddit-bar">
-          <span className="reddit-badge">From Reddit</span>
-          <a href={extra.source_url} target="_blank" rel="noopener noreferrer">
-            Read the original Reddit thread
-          </a>
-        </div>
-      )}
       <div className="gallery">
         {item.post_media.map(
           (photo, i) =>
@@ -150,6 +129,21 @@ export function Detail({ item }: { item: Story }) {
           {e.estimated ? "(estimate)" : ""}
         </p>
       ))}
+      {(source || (isReddit && extra.source_url)) && (
+        <footer className="detail-source-footer">
+          Community report via{" "}
+          {source ? `r/${source.subreddit}` : "Reddit"}
+          {source?.posted_on ? ` · ${source.posted_on}` : ""} ·{" "}
+          <a
+            href={source ? source.url : extra.source_url!}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Read the original Reddit thread
+            <span aria-hidden="true"> ↗</span>
+          </a>
+        </footer>
+      )}
     </article>
   );
 }

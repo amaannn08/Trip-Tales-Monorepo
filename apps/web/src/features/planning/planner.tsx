@@ -77,7 +77,7 @@ export function Planner({ items }: { items: Document[] }) {
     setStatus("Unsaved changes");
   }
   return (
-    <>
+    <div className="plan-workspace">
       <h1>My trips</h1>
       <div className="actions">
         <button
@@ -526,6 +526,6 @@ export function Planner({ items }: { items: Document[] }) {
           )}
         </>
       )}
-    </>
+    </div>
   );
 }
