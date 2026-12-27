@@ -133,6 +133,7 @@ function samplePackage() {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks();
   delete process.env.GEMINI_API_KEY;
   delete process.env.GEMINI_MODEL;
   delete process.env.AI_FALLBACK_ENABLED;
@@ -226,6 +227,14 @@ describe("extractTripIntent", () => {
     expect(followUp.budgetInr).toBe(18000);
     expect(followUp.needsTrains).toBe(true);
     expect(followUp.needsFlights).toBe(false);
+
+    const originReply = extractTripIntent("Delhi, 4 din", [
+      { role: "user", body: "Sikkim jaana hai" },
+      { role: "assistant", body: "Great! Kis city se chaloge aur kitne din?" },
+    ]);
+    expect(originReply.origin).toBe("Delhi");
+    expect(originReply.destination).toBe("Sikkim");
+    expect(originReply.days).toBe(4);
   });
 });
 
@@ -370,7 +379,7 @@ describe("orchestrateTripContext", () => {
 });
 
 describe("selectLlmEndpoints", () => {
-  it("prioritizes Gemini 2.5 Flash-Lite when GEMINI_API_KEY is set", () => {
+  it("prioritizes Gemini 3.5 Flash-Lite when GEMINI_API_KEY is set", () => {
     process.env.GEMINI_API_KEY = "test-gemini-key";
     process.env.AI_FALLBACK_ENABLED = "true";
     process.env.AI_FALLBACK_BASE_URL = "https://fallback.example.com/v1";
@@ -379,7 +388,7 @@ describe("selectLlmEndpoints", () => {
     expect(endpoints[0]).toEqual({
       provider: "gemini",
       base: "https://generativelanguage.googleapis.com/v1beta/openai",
-      model: "gemini-2.5-flash-lite",
+      model: "gemini-3.5-flash-lite",
       token: "test-gemini-key",
     });
     expect(endpoints[1].provider).toBe("fallback");
@@ -521,7 +530,7 @@ describe("chat orchestration & persistence", () => {
       "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
     );
     const parsedBody = JSON.parse(String(calledInit.body));
-    expect(parsedBody.model).toBe("gemini-2.5-flash-lite");
+    expect(parsedBody.model).toBe("gemini-3.5-flash-lite");
     expect(parsedBody.max_tokens).toBe(700);
 
     const assistantInsert = insertedPayloads.find(
@@ -582,7 +591,7 @@ describe("chat orchestration & persistence", () => {
     expect((history[0].cards[0] as { type: string }).type).toBe("permit_alert");
   });
 
-  it("buildOfflineAnswer handles empty destination gracefully", async () => {
+  it("buildOfflineAnswer handles empty destination with a warm conversational prompt", async () => {
     mockFindDestinationNotes.mockResolvedValue([]);
     mockSearch.mockResolvedValue({
       items: [],
@@ -595,7 +604,8 @@ describe("chat orchestration & persistence", () => {
       intent,
     });
     const text = buildOfflineAnswer({ question: "hello", intent, orchestrated });
-    expect(text).toContain("chat model is unavailable");
+    expect(text).toContain("Where are you thinking of travelling?");
+    expect(text).not.toContain("unavailable");
   });
 
   it("buildOfflineAnswer stays concise and asks follow-up questions when details are missing", async () => {
@@ -764,5 +774,206 @@ describe("streamChat NDJSON streaming", () => {
       .join("");
     expect(offlineText).toContain("Sikkim");
     expect(offlineEvents.some((e) => e.type === "done")).toBe(true);
+  });
+
+  it("skips noisy transit/package cards on casual greetings like 'hey' and gives a warm chat reply", async () => {
+    process.env.GEMINI_API_KEY = "gm-stream-key";
+    process.env.OLLAMA_BASE_URL = "disabled";
+
+    const insertedPayloads: Record<string, unknown>[] = [];
+    mockAdmin.mockReturnValue(createChatMockDb(insertedPayloads));
+
+    const encoder = new TextEncoder();
+    const sseStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(
+            'data: {"choices":[{"delta":{"content":"Hey! Where are you thinking of heading — mountains, beaches, or a chill getaway?"}}]}\n\n',
+          ),
+        );
+        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+        controller.close();
+      },
+    });
+
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(sseStream, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      }),
+    );
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const response = await streamChat(
+      USER_ID,
+      CONV_ID,
+      { message: "hey" },
+      new AbortController().signal,
+    );
+    const events = await readNdjsonEvents(response);
+
+    expect(mockFindDestinationNotes).not.toHaveBeenCalled();
+    expect(mockSearch).not.toHaveBeenCalled();
+    expect(mockSearchPackages).not.toHaveBeenCalled();
+
+    expect(events[0]).toEqual({
+      type: "meta",
+      cards: [],
+      references: [],
+      tools: [],
+    });
+
+    const deltas = events
+      .filter((e) => e.type === "delta")
+      .map((e) => e.text)
+      .join("");
+    expect(deltas).toContain("Hey! Where are you thinking of heading");
+
+    const [, calledInit] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(calledInit.body));
+    expect(body.model).toBe("gemini-3.5-flash-lite");
+    const lastMessage = body.messages[body.messages.length - 1];
+    expect(lastMessage.content).toBe("hey");
+
+    // Offline greeting also skips cards and avoids "model unavailable" error phrasing
+    globalThis.fetch = vi
+      .fn()
+      .mockRejectedValue(new Error("ECONNREFUSED")) as unknown as typeof fetch;
+
+    const offlineGreeting = await streamChat(
+      USER_ID,
+      CONV_ID,
+      { message: "hey" },
+      new AbortController().signal,
+    );
+    const offlineEvents = await readNdjsonEvents(offlineGreeting);
+    expect(offlineEvents[0]).toEqual({
+      type: "meta",
+      cards: [],
+      references: [],
+      tools: [],
+    });
+    const offlineText = offlineEvents
+      .filter((e) => e.type === "delta")
+      .map((e) => e.text)
+      .join("");
+    expect(offlineText).toContain("Where are you thinking of travelling?");
+    expect(offlineText).not.toContain("unavailable");
+  });
+
+  it("searches KB + regional circuit and attaches grounded cards for 'Delhi se 4 din Sikkim'", async () => {
+    process.env.GEMINI_API_KEY = "gm-stream-key";
+    process.env.OLLAMA_BASE_URL = "disabled";
+
+    const insertedPayloads: Record<string, unknown>[] = [];
+    mockAdmin.mockReturnValue(createChatMockDb(insertedPayloads));
+
+    const encoder = new TextEncoder();
+    const sseStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(
+            'data: {"choices":[{"delta":{"content":"### 4-Day Delhi se Sikkim Plan\\nGangtok + Tsomgo + Nathula + Pelling [1]."}}]}\n\n',
+          ),
+        );
+        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+        controller.close();
+      },
+    });
+
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(sseStream, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      }),
+    );
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const response = await streamChat(
+      USER_ID,
+      CONV_ID,
+      { message: "Delhi se 4 din Sikkim" },
+      new AbortController().signal,
+    );
+    const events = await readNdjsonEvents(response);
+
+    expect(mockFindDestinationNotes).toHaveBeenCalledWith(
+      "Delhi se 4 din Sikkim",
+      { destination: "Sikkim" },
+    );
+    const meta = events[0];
+    expect(meta.type).toBe("meta");
+    const cards = parseChatCards(meta.cards);
+    expect(cards.map((c) => c.type)).toEqual(
+      expect.arrayContaining([
+        "permit_alert",
+        "flights",
+        "trains",
+        "agent_packages",
+        "itinerary_action",
+      ]),
+    );
+    expect((meta.references as unknown[]).length).toBeGreaterThanOrEqual(2);
+
+    const [, calledInit] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(calledInit.body));
+    const userPayload = JSON.parse(
+      body.messages[body.messages.length - 1].content,
+    );
+    expect(userPayload.conversationStage).toBe("trip_details");
+    expect(JSON.stringify(userPayload.groundedContext.regionalCircuit)).toContain(
+      "Tsomgo",
+    );
+  });
+
+  it("sets partial_info stage with KB & regionalCircuit teaser for 'Sikkim jaana hai'", async () => {
+    process.env.GEMINI_API_KEY = "gm-stream-key";
+    process.env.OLLAMA_BASE_URL = "disabled";
+
+    const insertedPayloads: Record<string, unknown>[] = [];
+    mockAdmin.mockReturnValue(createChatMockDb(insertedPayloads));
+
+    const encoder = new TextEncoder();
+    const sseStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(
+            'data: {"choices":[{"delta":{"content":"Sikkim mast choice hai! Gangtok ke saath Tsomgo/Nathula aur Lachung/Yumthang zaroor cover karna [1]. Kis city se aur kitne din ka plan hai?"}}]}\n\n',
+          ),
+        );
+        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+        controller.close();
+      },
+    });
+
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(sseStream, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      }),
+    );
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const response = await streamChat(
+      USER_ID,
+      CONV_ID,
+      { message: "Sikkim jaana hai" },
+      new AbortController().signal,
+    );
+    const events = await readNdjsonEvents(response);
+
+    expect(mockFindDestinationNotes).toHaveBeenCalledWith("Sikkim jaana hai", {
+      destination: "Sikkim",
+    });
+    const [, calledInit] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(calledInit.body));
+    const userPayload = JSON.parse(
+      body.messages[body.messages.length - 1].content,
+    );
+    expect(userPayload.conversationStage).toBe("partial_info");
+    expect(JSON.stringify(userPayload.groundedContext.regionalCircuit)).toContain(
+      "Lachung",
+    );
+    expect(events.some((e) => e.type === "done")).toBe(true);
   });
 });

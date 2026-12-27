@@ -307,8 +307,18 @@ function extractDates(text: string): { startDate?: string; endDate?: string } {
 
 function detectLanguage(text: string): "hinglish" | "english" {
   const hinglishPattern =
-    /\b(se|ke liye|jana|jaana|hai|hain|din|kitna|kitne|kaun|kaha|kahan|kaise|batao|dikhao|chahiye|karna|hoga|mein|aur|ya|sasta|dost|log|akele|akela|hazaa?r|ghumne|ghoomne|safar|bhai|yaar|hum)\b/i;
+    /\b(se|ke liye|jana|jaana|hai|hain|din|kitna|kitne|kaun|kaha|kahan|kaise|batao|bata|dikhao|chahiye|karna|hoga|mein|aur|ya|sasta|dost|log|akele|akela|hazaa?r|ghumne|ghoomne|safar|bhai|yaar|hum|namaste|kya|haal|mujhe|mera|meri|mere|kidhar|kab|chalo|toh|kuch|accha|achha|mast)\b/i;
   return hinglishPattern.test(text) ? "hinglish" : "english";
+}
+
+function isOriginPlaceCanonical(canonical: string): boolean {
+  return ORIGIN_PLACES.some((entry) => entry.canonical === canonical);
+}
+
+function hasExplicitDestinationCue(text: string): boolean {
+  return /\b(?:to|in|for|visit|explore|trip|plan|jaana|jana|destination)\b|->|→/i.test(
+    text,
+  );
 }
 
 function computeEndDate(startIso: string, days: number): string {
@@ -338,13 +348,18 @@ export function extractTripIntent(
 
   // Inherit missing slots from recent history turns (newest first)
   const recentHistory = [...history].slice(-6).reverse();
+  let historyDestination: string | undefined;
   for (const item of recentHistory) {
     if (item.role !== "user") continue;
     const text = (item.body ?? item.content ?? "").trim();
     if (!text) continue;
 
+    const prevPlaces = extractPlaces(text);
+    if (!historyDestination && prevPlaces.destination) {
+      historyDestination = prevPlaces.destination;
+    }
+
     if (!destination || !origin) {
-      const prevPlaces = extractPlaces(text);
       if (!destination && prevPlaces.destination) {
         destination = prevPlaces.destination;
       }
@@ -362,6 +377,20 @@ export function extractTripIntent(
         endDate ??= prevDates.endDate;
       }
     }
+  }
+
+  // If user replied with just a metro city (e.g. "Delhi") after already naming
+  // a destination in history, treat that metro reply as the origin city.
+  if (
+    !places.origin &&
+    places.destination &&
+    historyDestination &&
+    historyDestination !== places.destination &&
+    isOriginPlaceCanonical(places.destination) &&
+    !hasExplicitDestinationCue(q)
+  ) {
+    origin = places.destination;
+    destination = historyDestination;
   }
 
   if (startDate && !endDate && days) {
