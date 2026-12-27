@@ -168,4 +168,54 @@ describe("MarkdownContent", () => {
     expect(container.textContent).toContain("bad");
     expect(container.textContent).not.toContain("javascript:");
   });
+
+  it("handles missing spaces after headings, varied bullets, **bold:**, and unclosed streaming markers", () => {
+    const md = [
+      "###Heading Without Space",
+      "##Overview",
+      "*   Spaced star item",
+      "• Unicode bullet item",
+      "- **Morning:** Reach Gangtok",
+      "Carry **warm lay",
+      "Trailing **",
+    ].join("\n");
+
+    const { container } = render(<MarkdownContent content={md} />);
+
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Heading Without Space" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Overview" }),
+    ).toBeTruthy();
+    expect(container.querySelectorAll("li").length).toBe(3);
+    const strongs = Array.from(container.querySelectorAll("strong")).map(
+      (el) => el.textContent,
+    );
+    expect(strongs).toContain("Morning:");
+    expect(strongs).toContain("warm lay");
+    expect(container.textContent).not.toContain("###");
+    expect(container.textContent).not.toContain("**");
+    expect(container.textContent).not.toContain("• ");
+  });
+
+  it("strips accidental JSON answer wrapper in both complete and partial streaming outputs", () => {
+    const completeJson = JSON.stringify({
+      answer: "### Sikkim Plan\n- **Day 1:** Arrive at NJP",
+    });
+    const first = render(<MarkdownContent content={completeJson} />);
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Sikkim Plan" }),
+    ).toBeTruthy();
+    expect(first.container.textContent).not.toContain('{"answer"');
+    cleanup();
+
+    const partialJson = '{"answer":"### Sikkim Plan\\n- **Day 1:** Arrive';
+    const second = render(<MarkdownContent content={partialJson} />);
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Sikkim Plan" }),
+    ).toBeTruthy();
+    expect(second.container.textContent).toContain("Arrive");
+    expect(second.container.textContent).not.toContain('{"answer"');
+  });
 });

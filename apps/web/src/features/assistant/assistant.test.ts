@@ -8,6 +8,7 @@ import {
   orchestrateTripContext,
   parseChatCards,
   selectLlmEndpoints,
+  streamChat,
 } from "./index";
 
 const {
@@ -521,7 +522,7 @@ describe("chat orchestration & persistence", () => {
     );
     const parsedBody = JSON.parse(String(calledInit.body));
     expect(parsedBody.model).toBe("gemini-2.5-flash-lite");
-    expect(parsedBody.max_tokens).toBe(1800);
+    expect(parsedBody.max_tokens).toBe(700);
 
     const assistantInsert = insertedPayloads.find(
       (p) => p.role === "assistant",
@@ -595,5 +596,173 @@ describe("chat orchestration & persistence", () => {
     });
     const text = buildOfflineAnswer({ question: "hello", intent, orchestrated });
     expect(text).toContain("chat model is unavailable");
+  });
+
+  it("buildOfflineAnswer stays concise and asks follow-up questions when details are missing", async () => {
+    const intent = extractTripIntent("4 days Sikkim trip");
+    const orchestrated = await orchestrateTripContext({
+      question: "4 days Sikkim trip",
+      intent,
+    });
+    const text = buildOfflineAnswer({
+      question: "4 days Sikkim trip",
+      intent,
+      orchestrated,
+    });
+    expect(text).toContain("Which city are you travelling from?");
+    expect(text).toContain("Which dates or month are you aiming for?");
+    expect(text).toContain("To tailor this for you:");
+  });
+});
+
+async function readNdjsonEvents(res: Response): Promise<Record<string, unknown>[]> {
+  const text = await res.text();
+  return text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => JSON.parse(l) as Record<string, unknown>);
+}
+
+describe("streamChat NDJSON streaming", () => {
+  it("emits meta cards immediately, streams SSE delta tokens with plain Markdown prompt, and persists on done", async () => {
+    process.env.GEMINI_API_KEY = "gm-stream-key";
+    process.env.OLLAMA_BASE_URL = "disabled";
+
+    const insertedPayloads: Record<string, unknown>[] = [];
+    mockAdmin.mockReturnValue(createChatMockDb(insertedPayloads));
+
+    const encoder = new TextEncoder();
+    const sseStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(
+            'data: {"choices":[{"delta":{"content":"### Quick Sikkim Plan\\n"}}]}\n\n',
+          ),
+        );
+        controller.enqueue(
+          encoder.encode(
+            'data: {"choices":[{"delta":{"content":"Gangtok + Tsomgo [1].\\n- Which month are you travelling?"}}]}\n\n',
+          ),
+        );
+        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+        controller.close();
+      },
+    });
+
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(sseStream, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      }),
+    );
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const response = await streamChat(
+      USER_ID,
+      CONV_ID,
+      { message: "Delhi se Sikkim jana hai 4 din ke liye 20k budget" },
+      new AbortController().signal,
+    );
+
+    expect(response.headers.get("content-type")).toBe(
+      "application/x-ndjson; charset=utf-8",
+    );
+    expect(response.headers.get("cache-control")).toBe(
+      "no-cache, no-transform",
+    );
+
+    const events = await readNdjsonEvents(response);
+    expect(events[0].type).toBe("meta");
+    expect(Array.isArray(events[0].cards)).toBe(true);
+    expect((events[0].cards as unknown[]).length).toBeGreaterThanOrEqual(4);
+
+    const deltas = events
+      .filter((e) => e.type === "delta")
+      .map((e) => e.text)
+      .join("");
+    expect(deltas).toContain("### Quick Sikkim Plan");
+    expect(deltas).toContain("Gangtok + Tsomgo [1].");
+
+    const doneEvent = events.find((e) => e.type === "done");
+    expect(doneEvent).toBeDefined();
+    expect((doneEvent?.message as Record<string, unknown>).id).toBe(MSG_ID);
+
+    const [, calledInit] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(calledInit.body));
+    expect(body.stream).toBe(true);
+    expect(body.max_tokens).toBe(700);
+    expect(body.response_format).toBeUndefined();
+
+    const assistantInsert = insertedPayloads.find(
+      (p) => p.role === "assistant",
+    );
+    expect(assistantInsert?.body).toContain("### Quick Sikkim Plan");
+  });
+
+  it("strips <think> blocks during SSE streaming and falls back cleanly if unreachable", async () => {
+    process.env.OLLAMA_BASE_URL = "http://127.0.0.1:11434/v1";
+
+    const insertedPayloads: Record<string, unknown>[] = [];
+    mockAdmin.mockReturnValue(createChatMockDb(insertedPayloads));
+
+    const encoder = new TextEncoder();
+    const sseStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(
+            'data: {"choices":[{"delta":{"content":"<think>internal reasoning</thi"}}]}\n\n',
+          ),
+        );
+        controller.enqueue(
+          encoder.encode(
+            'data: {"choices":[{"delta":{"content":"nk>Short Gangtok + Nathula plan [1]."}}]}\n\n',
+          ),
+        );
+        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+        controller.close();
+      },
+    });
+
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(sseStream, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      }),
+    ) as unknown as typeof fetch;
+
+    const res = await streamChat(
+      USER_ID,
+      CONV_ID,
+      { message: "Sikkim 4 days" },
+      new AbortController().signal,
+    );
+    const events = await readNdjsonEvents(res);
+    const streamed = events
+      .filter((e) => e.type === "delta")
+      .map((e) => e.text)
+      .join("");
+    expect(streamed).toBe("Short Gangtok + Nathula plan [1].");
+    expect(streamed).not.toContain("internal reasoning");
+
+    // Now test unreachable fallback
+    globalThis.fetch = vi
+      .fn()
+      .mockRejectedValue(new Error("ECONNREFUSED")) as unknown as typeof fetch;
+
+    const offlineRes = await streamChat(
+      USER_ID,
+      CONV_ID,
+      { message: "Sikkim 4 days" },
+      new AbortController().signal,
+    );
+    const offlineEvents = await readNdjsonEvents(offlineRes);
+    expect(offlineEvents[0].type).toBe("meta");
+    const offlineText = offlineEvents
+      .filter((e) => e.type === "delta")
+      .map((e) => e.text)
+      .join("");
+    expect(offlineText).toContain("Sikkim");
+    expect(offlineEvents.some((e) => e.type === "done")).toBe(true);
   });
 });

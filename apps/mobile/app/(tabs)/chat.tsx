@@ -17,9 +17,10 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { api, type ChatMessage } from "../../api";
+import { api, auth, web, type ChatCard, type ChatMessage } from "../../api";
 import { useAuth } from "../../auth-context";
 import { ChatCards } from "../../components/ChatCards";
+import { MarkdownText } from "../../components/MarkdownText";
 import { theme } from "../../theme";
 
 const STARTERS = [
@@ -30,6 +31,43 @@ const STARTERS = [
 
 type Room = { id: string; title: string };
 
+type StreamStoryRef = { id: string; title: string; url?: string };
+
+type StreamEvent = {
+  type?: string;
+  text?: string;
+  delta?: string;
+  content?: string;
+  cards?: ChatCard[];
+  stories?: StreamStoryRef[];
+  references?: StreamStoryRef[];
+  tools?: string[];
+  sources?: ChatMessage["sources"];
+  message?: Partial<ChatMessage>;
+  id?: string;
+  body?: string;
+  created_at?: string;
+  error?: string;
+};
+
+const STREAM_EVENT_TYPES = new Set(["meta", "delta", "done", "error"]);
+
+function bytesToUtf8(bytes: Uint8Array): string {
+  let hex = "";
+  for (let i = 0; i < bytes.length; i++) {
+    hex += "%" + bytes[i].toString(16).padStart(2, "0");
+  }
+  try {
+    return decodeURIComponent(hex);
+  } catch {
+    let out = "";
+    for (let i = 0; i < bytes.length; i++) {
+      out += String.fromCharCode(bytes[i]);
+    }
+    return out;
+  }
+}
+
 export default function ChatScreen() {
   const router = useRouter();
   const { q } = useLocalSearchParams<{ q?: string }>();
@@ -39,6 +77,7 @@ export default function ChatScreen() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [streamingId, setStreamingId] = useState<string | null>(null);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const listRef = useRef<FlatList<ChatMessage>>(null);
 
@@ -105,13 +144,126 @@ export default function ChatScreen() {
 
     setSending(true);
     setInput("");
-    const tempUserId = `user-${Date.now()}`;
+    const now = Date.now();
+    const tempUserId = `user-${now}`;
+    const tempAssistantId = `assistant-${now}`;
+    let activeAssistantId = tempAssistantId;
+    let accumulatedBody = "";
+
     setMessages((prev) => [
       ...prev,
       { id: tempUserId, role: "user", body: question },
+      { id: tempAssistantId, role: "assistant", body: "" },
     ]);
+    setStreamingId(tempAssistantId);
+    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 80);
+
+    const updateAssistant = (updater: (cur: ChatMessage) => ChatMessage) => {
+      const targetId = activeAssistantId;
+      setMessages((prev) =>
+        prev.map((m) => (m.id === targetId ? updater(m) : m)),
+      );
+    };
+
+    const applyStreamEvent = (ev: StreamEvent) => {
+      if (ev.type === "error") {
+        throw new Error(ev.error || "Assistant unavailable");
+      }
+
+      if (ev.type === "meta") {
+        const metaCards = ev.cards ?? ev.sources?.cards;
+        const metaStories =
+          ev.stories ??
+          ev.sources?.stories ??
+          (Array.isArray(ev.references)
+            ? ev.references.map((r) => ({
+                id: r.id,
+                title: r.title,
+                ...(r.url ? { url: r.url } : {}),
+              }))
+            : undefined);
+        const metaTools = ev.tools ?? ev.sources?.tools;
+        updateAssistant((cur) => ({
+          ...cur,
+          ...(metaCards ? { cards: metaCards } : {}),
+          sources: {
+            ...cur.sources,
+            ...(metaTools ? { tools: metaTools } : {}),
+            ...(metaStories ? { stories: metaStories } : {}),
+            ...(metaCards ? { cards: metaCards } : {}),
+          },
+        }));
+        return;
+      }
+
+      if (ev.type === "delta") {
+        const chunk = ev.text ?? ev.delta ?? ev.content ?? "";
+        if (!chunk) return;
+        accumulatedBody += chunk;
+        const nextBody = accumulatedBody;
+        updateAssistant((cur) => ({
+          ...cur,
+          body: nextBody,
+        }));
+        return;
+      }
+
+      if (ev.type === "done") {
+        const finalMsg = ev.message;
+        const nextId = finalMsg?.id ?? ev.id;
+        const finalBody =
+          (typeof finalMsg?.body === "string" && finalMsg.body
+            ? finalMsg.body
+            : typeof ev.body === "string" && ev.body
+              ? ev.body
+              : accumulatedBody) || accumulatedBody;
+        accumulatedBody = finalBody;
+        const finalCards =
+          finalMsg?.cards ??
+          ev.cards ??
+          finalMsg?.sources?.cards ??
+          ev.sources?.cards;
+        const finalSources = finalMsg?.sources ?? ev.sources;
+        updateAssistant((cur) => ({
+          ...cur,
+          ...(nextId ? { id: nextId } : {}),
+          body: finalBody,
+          ...(finalMsg?.created_at || ev.created_at
+            ? { created_at: finalMsg?.created_at ?? ev.created_at }
+            : {}),
+          ...(finalCards ? { cards: finalCards } : {}),
+          ...(finalSources
+            ? { sources: { ...cur.sources, ...finalSources } }
+            : {}),
+        }));
+        if (nextId) {
+          activeAssistantId = nextId;
+          setStreamingId(nextId);
+        }
+      }
+    };
+
+    const applyJsonMessage = (reply: ChatMessage) => {
+      accumulatedBody = reply.body || accumulatedBody;
+      const nextId = reply.id;
+      updateAssistant((cur) => ({
+        ...cur,
+        ...reply,
+        body: accumulatedBody,
+        id: nextId || cur.id,
+      }));
+      if (nextId) {
+        activeAssistantId = nextId;
+      }
+    };
 
     try {
+      if (!web) {
+        throw new Error(
+          "EXPO_PUBLIC_WEB_URL is not configured. Set it in your environment or GitHub Secrets.",
+        );
+      }
+
       let roomId = activeRoom;
       if (!roomId) {
         const created = await api<{ id: string }>("conversations", "POST", {
@@ -121,17 +273,163 @@ export default function ChatScreen() {
         setActiveRoom(roomId);
         void loadRooms();
       }
-      const reply = await api<ChatMessage>(
-        `conversations/${roomId}/messages`,
-        "POST",
-        { message: question },
+
+      const token = (await auth.getSession()).data.session?.access_token;
+      const res = await fetch(
+        `${web}/api/v1/conversations/${roomId}/messages?stream=1`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: "Bearer " + token } : {}),
+          },
+          body: JSON.stringify({ message: question }),
+        },
       );
-      setMessages((prev) => [...prev, reply]);
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        let errMsg = `Request failed (${res.status})`;
+        try {
+          const parsedErr = errText
+            ? (JSON.parse(errText) as { error?: unknown })
+            : {};
+          if (typeof parsedErr.error === "string" && parsedErr.error) {
+            errMsg = parsedErr.error;
+          }
+        } catch {
+          // ignore JSON parse error on error response
+        }
+        throw new Error(errMsg);
+      }
+
+      const contentType = res.headers.get("content-type") || "";
+      const reader =
+        !contentType.includes("application/json") &&
+        typeof res.body?.getReader === "function"
+          ? res.body.getReader()
+          : null;
+
+      if (reader) {
+        const decoder =
+          typeof TextDecoder !== "undefined" ? new TextDecoder() : null;
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (value && value.byteLength > 0) {
+            buffer += decoder
+              ? decoder.decode(value, { stream: true })
+              : bytesToUtf8(value);
+            const lines = buffer.split("\n");
+            buffer = lines.pop() ?? "";
+            for (const line of lines) {
+              const trimmed = line.trim();
+              if (!trimmed) continue;
+              let parsed: unknown;
+              try {
+                parsed = JSON.parse(trimmed);
+              } catch {
+                continue;
+              }
+              if (
+                parsed &&
+                typeof parsed === "object" &&
+                typeof (parsed as StreamEvent).type === "string" &&
+                STREAM_EVENT_TYPES.has((parsed as StreamEvent).type!)
+              ) {
+                applyStreamEvent(parsed as StreamEvent);
+              } else if (
+                parsed &&
+                typeof parsed === "object" &&
+                typeof (parsed as ChatMessage).body === "string"
+              ) {
+                applyJsonMessage(parsed as ChatMessage);
+              }
+            }
+          }
+          if (done) break;
+        }
+
+        if (decoder) {
+          buffer += decoder.decode();
+        }
+        const trailing = buffer.trim();
+        if (trailing) {
+          let parsed: unknown = null;
+          try {
+            parsed = JSON.parse(trailing);
+          } catch {
+            parsed = null;
+          }
+          if (
+            parsed &&
+            typeof parsed === "object" &&
+            typeof (parsed as StreamEvent).type === "string" &&
+            STREAM_EVENT_TYPES.has((parsed as StreamEvent).type!)
+          ) {
+            applyStreamEvent(parsed as StreamEvent);
+          } else if (
+            parsed &&
+            typeof parsed === "object" &&
+            typeof (parsed as ChatMessage).body === "string"
+          ) {
+            applyJsonMessage(parsed as ChatMessage);
+          }
+        }
+      } else {
+        const rawText = await res.text();
+        const lines = rawText
+          .split("\n")
+          .map((l) => l.trim())
+          .filter(Boolean);
+
+        if (lines.length === 1) {
+          const single = JSON.parse(lines[0]) as StreamEvent | ChatMessage;
+          if (
+            typeof (single as StreamEvent).type === "string" &&
+            STREAM_EVENT_TYPES.has((single as StreamEvent).type!)
+          ) {
+            applyStreamEvent(single as StreamEvent);
+          } else {
+            applyJsonMessage(single as ChatMessage);
+          }
+        } else {
+          for (const line of lines) {
+            let parsed: unknown;
+            try {
+              parsed = JSON.parse(line);
+            } catch {
+              continue;
+            }
+            if (
+              parsed &&
+              typeof parsed === "object" &&
+              typeof (parsed as StreamEvent).type === "string" &&
+              STREAM_EVENT_TYPES.has((parsed as StreamEvent).type!)
+            ) {
+              applyStreamEvent(parsed as StreamEvent);
+            } else if (
+              parsed &&
+              typeof parsed === "object" &&
+              typeof (parsed as ChatMessage).body === "string"
+            ) {
+              applyJsonMessage(parsed as ChatMessage);
+            }
+          }
+        }
+      }
+
       setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 120);
     } catch (err) {
+      if (!accumulatedBody) {
+        const removeId = activeAssistantId;
+        setMessages((prev) => prev.filter((m) => m.id !== removeId));
+        setInput(question);
+      }
       Alert.alert("Assistant unavailable", (err as Error).message);
-      setInput(question);
     } finally {
+      setStreamingId(null);
       setSending(false);
     }
   }
@@ -212,6 +510,11 @@ export default function ChatScreen() {
             keyExtractor={(item) => item.id}
             contentContainerStyle={s.messagesContent}
             keyboardShouldPersistTaps="handled"
+            onContentSizeChange={() => {
+              if (streamingId) {
+                listRef.current?.scrollToEnd({ animated: false });
+              }
+            }}
             ListEmptyComponent={
               <View style={s.starterWrap}>
                 <Text style={s.starterHeading}>
@@ -242,6 +545,7 @@ export default function ChatScreen() {
             }
             renderItem={({ item }) => {
               const isUser = item.role === "user";
+              const isStreamingThis = !isUser && streamingId === item.id;
               const cards = item.cards ?? item.sources?.cards ?? [];
               const stories = item.sources?.stories ?? [];
               return (
@@ -251,7 +555,19 @@ export default function ChatScreen() {
                   <Text style={s.roleLabel}>
                     {isUser ? "You" : "Trip Tales AI"}
                   </Text>
-                  <Text style={s.bodyText}>{item.body}</Text>
+                  {isUser ? (
+                    <Text style={s.bodyText}>{item.body}</Text>
+                  ) : item.body ? (
+                    <MarkdownText text={item.body} streaming={isStreamingThis} />
+                  ) : isStreamingThis ? (
+                    <View style={s.thinkingRow}>
+                      <ActivityIndicator
+                        size="small"
+                        color={theme.colors.primary}
+                      />
+                      <Text style={s.thinkingText}>Planning your trip...</Text>
+                    </View>
+                  ) : null}
 
                   {!isUser && cards.length > 0 ? (
                     <ChatCards cards={cards} uid={uid} />
@@ -517,6 +833,17 @@ const s = StyleSheet.create({
     color: theme.colors.text,
     fontSize: 15,
     lineHeight: 22,
+  },
+  thinkingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 2,
+  },
+  thinkingText: {
+    color: theme.colors.muted,
+    fontSize: 14,
+    fontWeight: "500",
   },
   sourcesRow: {
     flexDirection: "row",

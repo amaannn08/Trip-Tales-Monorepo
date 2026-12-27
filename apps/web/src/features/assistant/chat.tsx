@@ -617,6 +617,7 @@ export function Assistant({
 
     const controller = new AbortController();
     abort.current = controller;
+    const optimisticId = `stream-${crypto.randomUUID()}`;
 
     try {
       const id =
@@ -631,16 +632,138 @@ export function Assistant({
         { id: crypto.randomUUID(), role: "user", body: question },
       ]);
 
-      const res = await fetch("/api/v1/conversations/" + id + "/messages", {
-        method: "POST",
-        signal: controller.signal,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: question }),
-      });
-      const result = await res.json();
-      if (!res.ok) throw Error(result.error || "Unable to get a response");
-      setMessages((rows) => [...rows, result]);
+      const res = await fetch(
+        "/api/v1/conversations/" + id + "/messages?stream=1",
+        {
+          method: "POST",
+          signal: controller.signal,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: question }),
+        },
+      );
+
+      if (!res.ok) {
+        const errResult = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw Error(errResult?.error || "Unable to get a response");
+      }
+
+      const contentType = res.headers.get("content-type") ?? "";
+      if (contentType.includes("application/json")) {
+        const result = (await res.json()) as Message;
+        setMessages((rows) => [...rows, result]);
+        return;
+      }
+
+      const reader = res.body?.getReader();
+      if (!reader) throw Error("Streaming unavailable");
+
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      const applyStreamLine = (line: string) => {
+        const trimmed = line.trim();
+        if (!trimmed) return;
+        const event = JSON.parse(trimmed) as {
+          type: string;
+          cards?: ChatCard[];
+          references?: MessageSource[];
+          tools?: string[];
+          text?: string;
+          message?: Message;
+          error?: string;
+        };
+
+        if (event.type === "error") {
+          throw Error(event.error || "Unable to get a response");
+        }
+
+        if (event.type === "meta") {
+          const nextMeta = {
+            cards: event.cards ?? [],
+            sources: {
+              tools: event.tools ?? [],
+              stories: event.references ?? [],
+            },
+          };
+          setMessages((rows) => {
+            const exists = rows.some((r) => r.id === optimisticId);
+            if (!exists) {
+              return [
+                ...rows,
+                { id: optimisticId, role: "assistant", body: "", ...nextMeta },
+              ];
+            }
+            return rows.map((r) =>
+              r.id === optimisticId ? { ...r, ...nextMeta } : r,
+            );
+          });
+          return;
+        }
+
+        if (event.type === "delta" && typeof event.text === "string") {
+          const chunk = event.text;
+          setMessages((rows) => {
+            const exists = rows.some((r) => r.id === optimisticId);
+            if (!exists) {
+              return [
+                ...rows,
+                { id: optimisticId, role: "assistant", body: chunk },
+              ];
+            }
+            return rows.map((r) =>
+              r.id === optimisticId ? { ...r, body: r.body + chunk } : r,
+            );
+          });
+          return;
+        }
+
+        if (event.type === "done") {
+          const saved = event.message;
+          setMessages((rows) => {
+            const existing = rows.find((r) => r.id === optimisticId);
+            const finalMsg: Message = {
+              id: saved?.id ?? optimisticId,
+              role: "assistant",
+              body: saved?.body ?? existing?.body ?? "",
+              cards: event.cards ?? saved?.cards ?? existing?.cards,
+              sources: saved?.sources ?? existing?.sources ?? {
+                tools: event.tools ?? [],
+                stories: event.references ?? [],
+              },
+              feedback: saved?.feedback ?? null,
+            };
+            if (!existing) return [...rows, finalMsg];
+            return rows.map((r) => (r.id === optimisticId ? finalMsg : r));
+          });
+        }
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          applyStreamLine(line);
+        }
+      }
+
+      buffer += decoder.decode();
+      if (buffer.trim()) {
+        applyStreamLine(buffer);
+      }
     } catch (e) {
+      setMessages((rows) =>
+        rows.filter(
+          (r) =>
+            r.id !== optimisticId ||
+            r.body.trim().length > 0 ||
+            (r.cards?.length ?? 0) > 0,
+        ),
+      );
       setError(controller.signal.aborted ? "Stopped" : (e as Error).message);
     } finally {
       setBusy(false);
@@ -913,75 +1036,86 @@ export function Assistant({
                       </span>
                     </div>
 
-                    <MarkdownContent
-                      content={m.body}
-                      references={m.sources?.stories}
-                    />
+                    {m.body ? (
+                      <MarkdownContent
+                        content={m.body}
+                        references={m.sources?.stories}
+                      />
+                    ) : (
+                      busy && (
+                        <div className="space-y-2 py-1">
+                          <div className="h-3 w-3/4 rounded-full bg-[var(--surface-2)] animate-pulse" />
+                          <div className="h-3 w-1/2 rounded-full bg-[var(--surface-2)] animate-pulse" />
+                        </div>
+                      )
+                    )}
 
                     <ChatCardsList cards={m.cards} />
 
                     <SourcesFooter sources={m.sources} />
 
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-3">
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => void copyMessage(m.id, m.body)}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-1 text-xs font-medium text-[var(--hint)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]"
-                        >
-                          {copiedId === m.id ? (
-                            <>
-                              <Check size={13} />
-                              <span>Copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy size={13} />
-                              <span>Copy</span>
-                            </>
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Helpful"
-                          aria-pressed={feedbackMap[m.id] === 1}
-                          onClick={() => void submitFeedback(m.id, 1)}
-                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
-                            feedbackMap[m.id] === 1
-                              ? "border-[var(--accent)] bg-[var(--tint)] text-[var(--accent-hover)]"
-                              : "border-[var(--line)] bg-[var(--surface-2)] text-[var(--hint)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]"
-                          }`}
-                        >
-                          <ThumbsUp size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Unhelpful"
-                          aria-pressed={feedbackMap[m.id] === -1}
-                          onClick={() => void submitFeedback(m.id, -1)}
-                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
-                            feedbackMap[m.id] === -1
-                              ? "border-[var(--danger-text)] bg-[var(--reddit-tint)] text-[var(--danger-text)]"
-                              : "border-[var(--line)] bg-[var(--surface-2)] text-[var(--hint)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]"
-                          }`}
-                        >
-                          <ThumbsDown size={13} />
-                        </button>
-                      </div>
+                    {!m.id.startsWith("stream-") && (
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-3">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => void copyMessage(m.id, m.body)}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-1 text-xs font-medium text-[var(--hint)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]"
+                          >
+                            {copiedId === m.id ? (
+                              <>
+                                <Check size={13} />
+                                <span>Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy size={13} />
+                                <span>Copy</span>
+                              </>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Helpful"
+                            aria-pressed={feedbackMap[m.id] === 1}
+                            onClick={() => void submitFeedback(m.id, 1)}
+                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                              feedbackMap[m.id] === 1
+                                ? "border-[var(--accent)] bg-[var(--tint)] text-[var(--accent-hover)]"
+                                : "border-[var(--line)] bg-[var(--surface-2)] text-[var(--hint)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]"
+                            }`}
+                          >
+                            <ThumbsUp size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Unhelpful"
+                            aria-pressed={feedbackMap[m.id] === -1}
+                            onClick={() => void submitFeedback(m.id, -1)}
+                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                              feedbackMap[m.id] === -1
+                                ? "border-[var(--danger-text)] bg-[var(--reddit-tint)] text-[var(--danger-text)]"
+                                : "border-[var(--line)] bg-[var(--surface-2)] text-[var(--hint)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]"
+                            }`}
+                          >
+                            <ThumbsDown size={13} />
+                          </button>
+                        </div>
 
-                      <Link
-                        href="/plan"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-hover)] hover:underline"
-                      >
-                        <Compass size={13} />
-                        <span>Build a full plan</span>
-                      </Link>
-                    </div>
+                        <Link
+                          href="/plan"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-hover)] hover:underline"
+                        >
+                          <Compass size={13} />
+                          <span>Build a full plan</span>
+                        </Link>
+                      </div>
+                    )}
                   </div>
                 ),
               )}
 
-              {busy && (
+              {busy && !messages.some((m) => m.id.startsWith("stream-")) && (
                 <div
                   role="status"
                   aria-live="polite"

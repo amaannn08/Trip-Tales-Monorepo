@@ -1,5 +1,5 @@
 import { plans } from "@/features/planning";
-import { chat } from "@/features/assistant";
+import { chat, streamChat } from "@/features/assistant";
 import { weather, compare, locations, route } from "@/features/travel";
 import {
   createAgent,
@@ -125,6 +125,15 @@ async function dispatch(request: NextRequest, parts: string[]) {
       : z
           .record(z.string(), z.unknown())
           .parse(await request.json().catch(() => null));
+  if (
+    resource === "conversations" &&
+    method === "POST" &&
+    id &&
+    operation !== "feedback" &&
+    nextUrl.searchParams.get("stream") === "1"
+  ) {
+    return streamChat(user.id, id, body, request.signal);
+  }
   if (resource === "conversations")
     return (
       (await chat(user.id, method, id, operation, body, request.signal)) ?? {}
@@ -203,6 +212,7 @@ async function handler(
   try {
     const { parts } = await ctx.params;
     const data = await dispatch(req, parts);
+    if (data instanceof Response) return data;
     if (
       parts.includes("posts") &&
       (parts.includes("publish") ||

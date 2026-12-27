@@ -154,7 +154,7 @@ function parseInline(
       continue;
     }
 
-    // Inline code: `code`
+    // Inline code: `code` (also closes unclosed ` during live streaming)
     if (ch === "`") {
       const end = text.indexOf("`", i + 1);
       if (end !== -1) {
@@ -169,6 +169,21 @@ function parseInline(
         );
         i = end + 1;
         continue;
+      }
+      if (i + 1 >= text.length || text.slice(i + 1).trim() === "") {
+        break;
+      }
+      if (text[i + 1] !== " ") {
+        flush();
+        nodes.push(
+          <code
+            key={`${keyPrefix}-code-${tokenIdx++}`}
+            className="rounded-md border border-[var(--line)] bg-[var(--surface-2)] px-1.5 py-0.5 font-mono text-[12.5px] text-[var(--ink)]"
+          >
+            {text.slice(i + 1)}
+          </code>,
+        );
+        break;
       }
     }
 
@@ -238,7 +253,7 @@ function parseInline(
       }
     }
 
-    // Bold + Italic: ***text*** or ___text___
+    // Bold + Italic: ***text*** or ___text___ (gracefully handles unclosed markers while streaming)
     if (text.startsWith("***", i) || text.startsWith("___", i)) {
       const marker = text.slice(i, i + 3);
       const end = findMatchingMarker(text, i + 3, marker);
@@ -261,9 +276,32 @@ function parseInline(
         i = end + 3;
         continue;
       }
+      if (end === -1) {
+        if (i + 3 >= text.length || text.slice(i + 3).trim() === "") {
+          break;
+        }
+        if (text[i + 3] !== " ") {
+          flush();
+          nodes.push(
+            <strong
+              key={`${keyPrefix}-bi-${tokenIdx++}`}
+              className="font-semibold text-[var(--ink)]"
+            >
+              <em className="italic">
+                {parseInline(
+                  text.slice(i + 3),
+                  references,
+                  `${keyPrefix}-bi-${tokenIdx}`,
+                )}
+              </em>
+            </strong>,
+          );
+          break;
+        }
+      }
     }
 
-    // Bold: **text** or __text__
+    // Bold: **text** or __text__ (gracefully closes/strips dangling ** while streaming)
     if (text.startsWith("**", i) || text.startsWith("__", i)) {
       const marker = text.slice(i, i + 2);
       const validStart =
@@ -291,6 +329,27 @@ function parseInline(
           );
           i = end + 2;
           continue;
+        }
+        if (end === -1 && marker === "**") {
+          if (i + 2 >= text.length || text.slice(i + 2).trim() === "") {
+            break;
+          }
+          if (text[i + 2] !== " ") {
+            flush();
+            nodes.push(
+              <strong
+                key={`${keyPrefix}-b-${tokenIdx++}`}
+                className="font-semibold text-[var(--ink)]"
+              >
+                {parseInline(
+                  text.slice(i + 2),
+                  references,
+                  `${keyPrefix}-b-${tokenIdx}`,
+                )}
+              </strong>,
+            );
+            break;
+          }
         }
       }
     }
@@ -393,13 +452,22 @@ function matchListLine(line: string): {
   start: number;
   text: string;
 } | null {
-  const ul = /^(\s*)(?:[-*•])\s+(.*)$/.exec(line);
+  const ul = /^(\s*)(?:[+\-*•])\s+(.*)$/.exec(line);
   if (ul) {
     return {
       indent: ul[1].replace(/\t/g, "  ").length,
       ordered: false,
       start: 1,
       text: ul[2],
+    };
+  }
+  const compactBullet = /^(\s*)•([^\s].*)$/.exec(line);
+  if (compactBullet) {
+    return {
+      indent: compactBullet[1].replace(/\t/g, "  ").length,
+      ordered: false,
+      start: 1,
+      text: compactBullet[2],
     };
   }
   const ol = /^(\s*)(\d+)[.)]\s+(.*)$/.exec(line);
@@ -419,9 +487,15 @@ function isHorizontalRule(line: string): boolean {
 }
 
 function matchHeading(line: string): { level: number; text: string } | null {
-  const m = /^\s{0,3}(#{1,6})\s+(.+?)(?:\s+#+\s*)?$/.exec(line);
-  if (!m) return null;
-  return { level: m[1].length, text: m[2] };
+  const spaced = /^\s{0,3}(#{1,6})\s+(.+?)(?:\s+#+\s*)?$/.exec(line);
+  if (spaced) {
+    return { level: spaced[1].length, text: spaced[2] };
+  }
+  const compact = /^\s{0,3}(#{2,6})([^\s#].*?)(?:\s+#+\s*)?$/.exec(line);
+  if (compact) {
+    return { level: compact[1].length, text: compact[2].trim() };
+  }
+  return null;
 }
 
 function isTableSeparator(line: string): boolean {
@@ -849,6 +923,49 @@ function parseBlocks(
   return elements;
 }
 
+function unwrapJsonAnswer(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return raw;
+
+  const withoutFence = trimmed
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+
+  if (withoutFence.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(withoutFence) as unknown;
+      if (
+        parsed &&
+        typeof parsed === "object" &&
+        !Array.isArray(parsed) &&
+        typeof (parsed as Record<string, unknown>).answer === "string"
+      ) {
+        return (parsed as { answer: string }).answer;
+      }
+    } catch {
+      if (/^\{\s*"answer"\s*:\s*"?$/.test(withoutFence)) {
+        return "";
+      }
+      const partial = /^\{\s*"answer"\s*:\s*"([\s\S]*)$/.exec(withoutFence);
+      if (partial) {
+        let inner = partial[1].replace(/"\s*\}\s*$/, "");
+        if (inner.endsWith("\\") && !inner.endsWith("\\\\")) {
+          inner = inner.slice(0, -1);
+        }
+        return inner
+          .replace(/\\n/g, "\n")
+          .replace(/\\r/g, "\r")
+          .replace(/\\t/g, "\t")
+          .replace(/\\"/g, '"')
+          .replace(/\\\//g, "/")
+          .replace(/\\\\/g, "\\");
+      }
+    }
+  }
+  return raw;
+}
+
 /**
  * Renders LLM trip plans and itinerary markdown into styled, XSS-safe React
  * elements with headings, lists, tables, blockquotes, links, and [n] citations.
@@ -862,8 +979,9 @@ export function MarkdownContent({
   references?: MarkdownReference[];
   className?: string;
 }) {
-  if (!content.trim()) return null;
-  const lines = content.replace(/\r\n?/g, "\n").split("\n");
+  const normalized = unwrapJsonAnswer(content);
+  if (!normalized.trim()) return null;
+  const lines = normalized.replace(/\r\n?/g, "\n").split("\n");
   return (
     <div className={`min-w-0 break-words ${className ?? ""}`}>
       {parseBlocks(lines, references)}
