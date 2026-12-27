@@ -19,6 +19,22 @@
   --reddit-tint: rgba(255, 69, 0, 0.1);
   --reddit-border: rgba(255, 69, 0, 0.3);
   --danger-text: #b42318;
+  --alert-amber-bg: #fef7e6;
+  --alert-amber-border: #e0b861;
+  --alert-amber-ink: #7a4405;
+  --alert-amber-body: #5c3708;
+  --badge-sky-bg: #e8f3fb;
+  --badge-sky-border: #b6d7ee;
+  --badge-sky-ink: #0c4a6e;
+  --badge-emerald-bg: #e4f3eb;
+  --badge-emerald-border: #a8d9be;
+  --badge-emerald-ink: #0f4633;
+  --badge-teal-bg: #e3f4f1;
+  --badge-teal-border: #9ed6cc;
+  --badge-teal-ink: #0f4e48;
+  --badge-indigo-bg: #edf1fa;
+  --badge-indigo-border: #c4d1ef;
+  --badge-indigo-ink: #263c7a;
   color-scheme: light;
 }
 
@@ -37,6 +53,22 @@
   --tint: rgba(94, 184, 141, 0.16);
   --reddit-text: #ff9a75;
   --danger-text: #fca5a5;
+  --alert-amber-bg: rgba(217, 155, 38, 0.14);
+  --alert-amber-border: rgba(248, 213, 126, 0.35);
+  --alert-amber-ink: #fcd88a;
+  --alert-amber-body: #f5e6c4;
+  --badge-sky-bg: rgba(56, 189, 248, 0.14);
+  --badge-sky-border: rgba(125, 211, 252, 0.32);
+  --badge-sky-ink: #93ddfd;
+  --badge-emerald-bg: rgba(94, 184, 141, 0.16);
+  --badge-emerald-border: rgba(94, 184, 141, 0.35);
+  --badge-emerald-ink: #7ad0a6;
+  --badge-teal-bg: rgba(45, 212, 191, 0.14);
+  --badge-teal-border: rgba(94, 234, 212, 0.32);
+  --badge-teal-ink: #7ee8da;
+  --badge-indigo-bg: rgba(129, 140, 248, 0.14);
+  --badge-indigo-border: rgba(165, 180, 252, 0.32);
+  --badge-indigo-ink: #c7d2fe;
   --logo-peak: var(--sage);
   --logo-wordmark: #f8f7f2;
   color-scheme: dark;

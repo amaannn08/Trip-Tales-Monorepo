@@ -64,22 +64,22 @@ function scopeText(scope: string): string {
 
 function PermitAlertCardView({ card }: { card: PermitAlertCard }) {
   return (
-    <div className="rounded-2xl border border-amber-500/40 bg-slate-950 p-4 text-slate-100 shadow-sm">
+    <div className="rounded-2xl border border-[var(--alert-amber-border)] bg-[var(--alert-amber-bg)] p-4 text-[var(--alert-amber-body)] shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-amber-300 font-semibold text-sm">
+        <div className="flex items-center gap-2 text-[var(--alert-amber-ink)] font-semibold text-sm">
           <AlertTriangle size={16} />
           <span>Permit &amp; Season Alert · {card.destination}</span>
         </div>
         <div className="flex flex-wrap gap-2 text-xs">
-          <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-amber-200 border border-amber-500/30">
+          <span className="rounded-full bg-[var(--paper)] px-2.5 py-1 text-[var(--alert-amber-ink)] border border-[var(--alert-amber-border)] font-medium">
             Best: {card.bestMonths}
           </span>
-          <span className="rounded-full bg-slate-800 px-2.5 py-1 text-slate-200 border border-slate-700">
+          <span className="rounded-full bg-[var(--paper)] px-2.5 py-1 text-[var(--ink)] border border-[var(--line)] font-medium">
             ~₹{card.avgDailyBudgetInr.toLocaleString("en-IN")}/day
           </span>
         </div>
       </div>
-      <p className="mt-2 text-sm text-slate-200 leading-relaxed">
+      <p className="mt-2 mb-0 text-sm text-[var(--alert-amber-body)] leading-relaxed">
         {card.permits}
       </p>
     </div>
@@ -99,19 +99,19 @@ function TransitOffersList({
         return (
           <div
             key={offer.id}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2.5 text-sm"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3 py-2.5 text-sm"
           >
             <div className="min-w-0 flex-1">
-              <div className="font-semibold text-slate-100">{offer.title}</div>
-              <div className="text-xs text-slate-400 mt-0.5">
+              <div className="font-semibold text-[var(--ink)]">{offer.title}</div>
+              <div className="text-xs text-[var(--hint)] mt-0.5">
                 {offer.details} · {offer.provider}
               </div>
             </div>
             <div className="flex items-center gap-2">
               {offer.amountMinor > 0 && (
-                <span className="font-semibold text-emerald-300">
+                <span className="font-semibold text-[var(--badge-emerald-ink)]">
                   {formatInrMinor(offer.amountMinor)}{" "}
-                  <span className="text-xs font-normal text-slate-400">
+                  <span className="text-xs font-normal text-[var(--hint)]">
                     {scopeText(offer.scope)}
                   </span>
                 </span>
@@ -121,7 +121,7 @@ function TransitOffersList({
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-1 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-3)] hover:border-[var(--line-strong)]"
                 >
                   Check <ArrowUpRight size={13} />
                 </a>
@@ -166,29 +166,29 @@ function DeepLinkRow({
 
 function FlightsCardView({ card }: { card: FlightsCard }) {
   return (
-    <div className="rounded-2xl border border-sky-500/30 bg-slate-950 p-4 text-slate-100 shadow-sm">
+    <div className="rounded-2xl border border-[var(--badge-sky-border)] bg-[var(--surface-2)] p-4 text-[var(--ink)] shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-sky-300 font-semibold text-sm">
+        <div className="flex items-center gap-2 text-[var(--badge-sky-ink)] font-semibold text-sm">
           <Plane size={16} />
           <span>
             Flights · {card.origin} → {card.destination}
           </span>
         </div>
         {(card.originCode || card.destCode) && (
-          <span className="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-xs font-semibold text-sky-200 border border-sky-500/30">
+          <span className="rounded-full bg-[var(--badge-sky-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--badge-sky-ink)] border border-[var(--badge-sky-border)]">
             {card.originCode ?? "?"} → {card.destCode ?? "?"}
           </span>
         )}
       </div>
       {card.guidance && (
-        <p className="mt-2 text-xs text-slate-300 leading-relaxed">
+        <p className="mt-2 mb-0 text-xs text-[var(--hint)] leading-relaxed">
           {card.guidance}
         </p>
       )}
       <TransitOffersList offers={card.offers} />
       <DeepLinkRow
         deepLinks={card.deepLinks}
-        accentClass="border-sky-500/30 bg-sky-500/10 text-sky-200 hover:bg-sky-500/20"
+        accentClass="border-[var(--badge-sky-border)] bg-[var(--badge-sky-bg)] text-[var(--badge-sky-ink)] hover:bg-[var(--paper)]"
       />
     </div>
   );
@@ -196,29 +196,29 @@ function FlightsCardView({ card }: { card: FlightsCard }) {
 
 function TrainsCardView({ card }: { card: TrainsCard }) {
   return (
-    <div className="rounded-2xl border border-emerald-500/30 bg-slate-950 p-4 text-slate-100 shadow-sm">
+    <div className="rounded-2xl border border-[var(--badge-emerald-border)] bg-[var(--surface-2)] p-4 text-[var(--ink)] shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-emerald-300 font-semibold text-sm">
+        <div className="flex items-center gap-2 text-[var(--badge-emerald-ink)] font-semibold text-sm">
           <TrainFront size={16} />
           <span>
             Trains · {card.origin} → {card.destination}
           </span>
         </div>
         {(card.originCode || card.destCode) && (
-          <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-200 border border-emerald-500/30">
+          <span className="rounded-full bg-[var(--badge-emerald-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--badge-emerald-ink)] border border-[var(--badge-emerald-border)]">
             {card.originCode ?? "?"} → {card.destCode ?? "?"}
           </span>
         )}
       </div>
       {card.guidance && (
-        <p className="mt-2 text-xs text-slate-300 leading-relaxed">
+        <p className="mt-2 mb-0 text-xs text-[var(--hint)] leading-relaxed">
           {card.guidance}
         </p>
       )}
       <TransitOffersList offers={card.offers} />
       <DeepLinkRow
         deepLinks={card.deepLinks}
-        accentClass="border-emerald-500/30 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20"
+        accentClass="border-[var(--badge-emerald-border)] bg-[var(--badge-emerald-bg)] text-[var(--badge-emerald-ink)] hover:bg-[var(--paper)]"
       />
     </div>
   );
@@ -226,15 +226,15 @@ function TrainsCardView({ card }: { card: TrainsCard }) {
 
 function AgentPackagesCardView({ card }: { card: AgentPackagesCard }) {
   return (
-    <div className="rounded-2xl border border-teal-500/35 bg-slate-950 p-4 text-slate-100 shadow-sm">
-      <div className="flex items-center justify-between gap-2 text-teal-300 font-semibold text-sm">
+    <div className="rounded-2xl border border-[var(--badge-teal-border)] bg-[var(--surface-2)] p-4 text-[var(--ink)] shadow-sm">
+      <div className="flex items-center justify-between gap-2 text-[var(--badge-teal-ink)] font-semibold text-sm">
         <div className="flex items-center gap-2">
           <PackageCheck size={16} />
           <span>Partner Packages · {card.destination}</span>
         </div>
         <Link
           href={`/packages?destination=${encodeURIComponent(card.destination)}`}
-          className="text-xs text-teal-300 hover:underline"
+          className="text-xs text-[var(--badge-teal-ink)] hover:underline"
         >
           Browse all →
         </Link>
@@ -244,32 +244,32 @@ function AgentPackagesCardView({ card }: { card: AgentPackagesCard }) {
           <Link
             key={pkg.id}
             href={`/packages/${pkg.slug}`}
-            className="block rounded-xl border border-slate-800 bg-slate-900/90 p-3 transition hover:border-teal-400/50"
+            className="block rounded-xl border border-[var(--line)] bg-[var(--paper)] p-3 transition hover:border-[var(--badge-teal-border)]"
           >
             <div className="flex items-start justify-between gap-2">
-              <span className="font-semibold text-sm text-slate-100 leading-snug">
+              <span className="font-semibold text-sm text-[var(--ink)] leading-snug">
                 {pkg.title}
               </span>
-              <span className="shrink-0 rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-slate-200">
+              <span className="shrink-0 rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink)]">
                 {pkg.durationDays}D/{pkg.durationNights}N
               </span>
             </div>
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-300">
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--hint)]">
               <span>{pkg.agentName}</span>
               {pkg.verified && (
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-teal-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-teal-300">
+                <span className="inline-flex items-center gap-0.5 rounded-full border border-[var(--badge-teal-border)] bg-[var(--badge-teal-bg)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--badge-teal-ink)]">
                   <ShieldCheck size={11} /> Verified
                 </span>
               )}
             </div>
             <div className="mt-2 flex items-baseline justify-between gap-2">
-              <span className="text-base font-bold text-emerald-300">
+              <span className="text-base font-bold text-[var(--badge-emerald-ink)]">
                 {formatInrMinor(pkg.priceInrMinor)}{" "}
-                <span className="text-xs font-normal text-slate-400">
+                <span className="text-xs font-normal text-[var(--hint)]">
                   {scopeText(pkg.priceScope)}
                 </span>
               </span>
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-teal-300">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--badge-teal-ink)]">
                 View <ArrowUpRight size={12} />
               </span>
             </div>
@@ -278,7 +278,7 @@ function AgentPackagesCardView({ card }: { card: AgentPackagesCard }) {
                 {pkg.highlights.slice(0, 3).map((item) => (
                   <span
                     key={item}
-                    className="rounded-md bg-slate-800/90 px-2 py-0.5 text-[11px] text-slate-300"
+                    className="rounded-md border border-[var(--line)] bg-[var(--surface-2)] px-2 py-0.5 text-[11px] text-[var(--ink)]"
                   >
                     {item}
                   </span>
@@ -306,15 +306,15 @@ function ItineraryActionCardView({ card }: { card: ItineraryActionCard }) {
   const href = `/plan?${params.toString()}`;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-500/35 bg-gradient-to-r from-slate-950 to-slate-900 p-4 text-slate-100 shadow-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--badge-indigo-border)] bg-[var(--surface-2)] p-4 text-[var(--ink)] shadow-sm">
       <div className="space-y-1">
-        <div className="flex items-center gap-2 text-sm font-semibold text-indigo-300">
+        <div className="flex items-center gap-2 text-sm font-semibold text-[var(--badge-indigo-ink)]">
           <Compass size={16} />
           <span>
             Ready to build your {card.destination} itinerary?
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--hint)]">
           {card.origin && <span>From {card.origin}</span>}
           <span>
             {card.people} {card.people === 1 ? "traveller" : "travellers"}
@@ -330,10 +330,7 @@ function ItineraryActionCardView({ card }: { card: ItineraryActionCard }) {
           )}
         </div>
       </div>
-      <Link
-        href={href}
-        className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-500 transition"
-      >
+      <Link href={href} className="cta text-xs">
         Open in Trip Planner <ArrowUpRight size={14} />
       </Link>
     </div>

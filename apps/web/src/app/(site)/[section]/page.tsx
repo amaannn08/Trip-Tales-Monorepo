@@ -41,13 +41,13 @@ export default async function Section({
       return (
         <div
           key={g.slug}
-          className="flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-950 p-4 text-zinc-100 transition hover:border-orange-500/40"
+          className="flex flex-col justify-between rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-4 text-[var(--ink)] transition hover:border-[var(--line-strong)]"
         >
           <div>
             <div className="flex items-start justify-between gap-3">
               <Link
                 href={"/t/" + g.slug}
-                className="text-base font-bold text-zinc-50 hover:text-orange-400"
+                className="text-base font-bold text-[var(--ink)] hover:text-[var(--accent-hover)]"
               >
                 t/{g.name}
               </Link>
@@ -55,17 +55,17 @@ export default async function Section({
                 <Action
                   path={"communities/" + g.slug + "/membership"}
                   method={g.role ? "DELETE" : "PUT"}
-                  className="shrink-0 rounded-full border border-zinc-700 bg-zinc-900 px-3 py-1 text-xs font-semibold text-zinc-100 transition hover:border-orange-500/60"
+                  className="shrink-0 rounded-full border border-[var(--line-strong)] bg-[var(--surface-2)] px-3 py-1 text-xs font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:bg-[var(--surface-3)]"
                 >
                   {g.role ? "Leave" : "Join"}
                 </Action>
               )}
             </div>
-            <Link href={"/t/" + g.slug} className="mt-1.5 block text-xs leading-relaxed text-zinc-400">
+            <Link href={"/t/" + g.slug} className="mt-1.5 block text-xs leading-relaxed text-[var(--hint)]">
               {g.description}
             </Link>
           </div>
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-zinc-800/80 pt-2.5 text-xs text-zinc-400">
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--line)] pt-2.5 text-xs text-[var(--hint)]">
             <div className="flex items-center gap-3">
               <span>
                 {postCount} {postCount === 1 ? "post" : "posts"}
@@ -77,7 +77,7 @@ export default async function Section({
             </div>
             <Link
               href={"/t/" + g.slug}
-              className="font-semibold text-orange-400 hover:underline"
+              className="font-semibold text-[var(--accent)] hover:text-[var(--accent-hover)] hover:underline"
             >
               Open →
             </Link>
@@ -98,7 +98,7 @@ export default async function Section({
         <section className="mb-8">
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
             <h2 style={{ margin: 0 }}>Indian Travel Spot Subreddits</h2>
-            <span className="text-xs text-zinc-400">
+            <span className="text-xs text-[var(--hint)]">
               Visit /t/&lt;place&gt; or /&lt;place&gt; directly (e.g. /goa, /sikkim)
             </span>
           </div>

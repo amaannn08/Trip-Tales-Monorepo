@@ -702,7 +702,7 @@ export function PackageDetailView({
                 <XCircle
                   size={16}
                   style={{
-                    color: "#b05d32",
+                    color: "var(--danger-text)",
                     flexShrink: 0,
                     marginTop: 3,
                   }}

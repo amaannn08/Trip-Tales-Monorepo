@@ -46,14 +46,14 @@ export default async function Group({
 
   const members = membersResult.data ?? [];
   const moderationNode = members.length ? (
-    <div className="mt-4 border-t border-zinc-800/80 pt-3">
-      <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+    <div className="mt-4 border-t border-[var(--line)] pt-3">
+      <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--hint)]">
         Member Moderation
       </div>
       <div className="space-y-2">
         {members.map((m) => (
           <div key={m.user_id} className="actions">
-            <span>
+            <span className="text-sm text-[var(--ink)]">
               {m.profiles.display_name} · {m.role}
             </span>
             {["member", "moderator", "banned"].map((role) => (
