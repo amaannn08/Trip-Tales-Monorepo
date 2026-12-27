@@ -28,3 +28,12 @@ additional_redirect_urls = [
   "triptales://auth/callback",
   "http://localhost:3000/**",
 ]
+
+[remotes.production.auth.email.smtp]
+enabled = true
+host = "smtp.gmail.com"
+port = 587
+user = "aman.feciitkgp@gmail.com"
+pass = "env(SUPABASE_SMTP_PASS)"
+admin_email = "aman.feciitkgp@gmail.com"
+sender_name = "Trip Tales"
