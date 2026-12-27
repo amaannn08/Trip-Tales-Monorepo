@@ -270,7 +270,7 @@
 }
 
 .site header {
-  height: 80px;
+  height: 64px;
   position: sticky;
   top: 0;
   z-index: 30;
@@ -548,7 +548,7 @@
   max-width: 100%;
   margin: 0;
   min-width: 0;
-  padding-top: 24px;
+  padding-top: 16px;
 }
 
 .site nav {
@@ -558,9 +558,9 @@
 .sidebar,
 .rail {
   position: sticky;
-  top: 80px;
-  height: calc(100svh - 80px);
-  padding: 24px 0;
+  top: 64px;
+  height: calc(100svh - 64px);
+  padding: 16px 0;
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: none;
@@ -886,8 +886,8 @@
 
 .feature-hero {
   position: relative;
-  min-height: 312px;
-  border-radius: 24px;
+  min-height: 210px;
+  border-radius: 20px;
   overflow: hidden;
   display: block;
   color: #fff;
@@ -935,12 +935,12 @@
 .feature-layout {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 32px 28px;
+  padding: 20px 24px;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(248px, 316px);
+  grid-template-columns: minmax(0, 1.2fr) minmax(248px, 310px);
   align-items: center;
-  gap: 28px;
-  min-height: 312px;
+  gap: 20px;
+  min-height: 210px;
 }
 
 .feature-copy {
@@ -1245,16 +1245,16 @@
 
 /* Feed story cards (.feedpost) & photo banners */
 .feedpost {
-  padding: 24px;
+  padding: 18px 20px;
   display: grid;
-  gap: 14px;
-  border-radius: 24px;
+  gap: 10px;
+  border-radius: 20px;
   background: var(--glass-raised);
   border: 1px solid var(--glass-border);
   box-shadow: var(--shadow-soft);
   backdrop-filter: blur(20px) saturate(1.2);
   -webkit-backdrop-filter: blur(20px) saturate(1.2);
-  margin: 0 0 18px;
+  margin: 0 0 14px;
   transition: border-color 180ms ease;
 }
 
@@ -1288,8 +1288,8 @@
 }
 
 .postphoto {
-  height: 272px;
-  border-radius: 16px;
+  height: 200px;
+  border-radius: 14px;
   position: relative;
   overflow: hidden;
   isolation: isolate;

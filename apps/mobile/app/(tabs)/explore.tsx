@@ -247,6 +247,7 @@ const s = StyleSheet.create({
     gap: 6,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border,
+    backgroundColor: theme.colors.bg,
   },
   title: {
     color: theme.colors.text,
@@ -279,7 +280,7 @@ const s = StyleSheet.create({
   listContent: {
     padding: theme.spacing.lg,
     gap: 12,
-    paddingBottom: 104,
+    paddingBottom: 24,
   },
   row: {
     gap: 12,

@@ -234,6 +234,12 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView edges={["top"]} style={s.safe}>
+      <View style={s.header}>
+        <Text style={s.title}>Profile &amp; Studio</Text>
+        <Text style={s.subtitle}>
+          Account, story studio &amp; package inquiries
+        </Text>
+      </View>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -242,7 +248,6 @@ export default function ProfileScreen() {
           contentContainerStyle={s.scroll}
           keyboardShouldPersistTaps="handled"
         >
-          <Text style={s.title}>Profile &amp; Studio</Text>
 
           {!uid ? (
             <View style={s.card}>
@@ -510,15 +515,28 @@ const s = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.bg,
   },
+  header: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.sm,
+    paddingBottom: theme.spacing.md,
+    gap: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+    backgroundColor: theme.colors.bg,
+  },
   scroll: {
     padding: theme.spacing.lg,
     gap: 16,
-    paddingBottom: 36,
+    paddingBottom: 24,
   },
   title: {
     color: theme.colors.text,
     fontSize: 24,
     fontWeight: "800",
+  },
+  subtitle: {
+    color: theme.colors.muted,
+    fontSize: 13,
   },
   card: {
     backgroundColor: theme.colors.card,

@@ -287,7 +287,7 @@ export default function ChatScreen() {
         <View
           style={[
             s.composerWrap,
-            { paddingBottom: keyboardOpen ? 10 : 88 },
+            { paddingBottom: keyboardOpen ? 10 : 12 },
           ]}
         >
           <View style={s.composer}>
@@ -337,6 +337,7 @@ const s = StyleSheet.create({
     paddingVertical: theme.spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border,
+    backgroundColor: theme.colors.bg,
   },
   titleRow: {
     flexDirection: "row",
@@ -398,7 +399,7 @@ const s = StyleSheet.create({
   authCard: {
     flex: 1,
     margin: theme.spacing.lg,
-    marginBottom: 96,
+    marginBottom: theme.spacing.lg,
     backgroundColor: theme.colors.card,
     borderRadius: 24,
     borderWidth: 1,

@@ -14,6 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { api, read, store, type Story } from "../../api";
 import { useAuth } from "../../auth-context";
+import { BrandHeader } from "../../components/BrandHeader";
 import { PostCard } from "../../components/PostCard";
 import { theme } from "../../theme";
 
@@ -149,28 +150,36 @@ export default function FeedScreen() {
 
   return (
     <SafeAreaView edges={["top"]} style={s.safe}>
-      <View style={s.header}>
-        <View style={s.brandRow}>
-          <View style={s.brandIconBox}>
-            <Ionicons
-              name="trail-sign"
-              size={18}
-              color={theme.colors.forest}
-            />
+      <BrandHeader
+        rightAction={
+          <View style={s.headerRight}>
+            {offlineFallback ? (
+              <View style={s.offlineBadge}>
+                <Ionicons
+                  name="cloud-offline-outline"
+                  size={13}
+                  color={theme.colors.amberText}
+                />
+                <Text style={s.offlineText}>Cached</Text>
+              </View>
+            ) : null}
+            <Pressable
+              onPress={() => router.push("/(tabs)/profile")}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Open profile"
+              android_ripple={{ color: theme.colors.ripple, borderless: true }}
+              style={s.profileBtn}
+            >
+              <Ionicons
+                name="person-circle-outline"
+                size={24}
+                color={theme.colors.forest}
+              />
+            </Pressable>
           </View>
-          <Text style={s.brandTitle}>Trip Tales</Text>
-        </View>
-        {offlineFallback ? (
-          <View style={s.offlineBadge}>
-            <Ionicons
-              name="cloud-offline-outline"
-              size={13}
-              color={theme.colors.amberText}
-            />
-            <Text style={s.offlineText}>Cached</Text>
-          </View>
-        ) : null}
-      </View>
+        }
+      />
 
       {loading && posts.length === 0 ? (
         <View style={s.loadingWrap}>
@@ -219,37 +228,20 @@ const s = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.bg,
   },
-  header: {
+  headerRight: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.sm,
-    paddingBottom: theme.spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-    backgroundColor: theme.colors.bg,
+    gap: 8,
   },
-  brandRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  brandIconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    backgroundColor: theme.colors.mint,
-    borderWidth: 1,
-    borderColor: theme.colors.accentBorder,
+  profileBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
-  },
-  brandTitle: {
-    color: theme.colors.forest,
-    fontSize: 21,
-    fontWeight: "800",
-    letterSpacing: -0.5,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
   },
   offlineBadge: {
     flexDirection: "row",
@@ -415,7 +407,7 @@ const s = StyleSheet.create({
   listContent: {
     padding: theme.spacing.lg,
     gap: 16,
-    paddingBottom: 104,
+    paddingBottom: 24,
   },
   center: {
     flex: 1,

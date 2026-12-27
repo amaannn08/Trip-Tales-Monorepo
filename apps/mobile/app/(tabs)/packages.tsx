@@ -245,6 +245,7 @@ const s = StyleSheet.create({
     gap: 8,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border,
+    backgroundColor: theme.colors.bg,
   },
   title: {
     color: theme.colors.text,
@@ -289,7 +290,7 @@ const s = StyleSheet.create({
   listContent: {
     padding: theme.spacing.lg,
     gap: 16,
-    paddingBottom: 104,
+    paddingBottom: 24,
   },
   card: {
     backgroundColor: theme.colors.card,

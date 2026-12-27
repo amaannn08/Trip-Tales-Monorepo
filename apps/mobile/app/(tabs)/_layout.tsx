@@ -1,10 +1,39 @@
+import { Text, View } from "react-native";
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { theme } from "../../theme";
 
+type IconName = keyof typeof Ionicons.glyphMap;
+
+function TabIcon({
+  name,
+  focused,
+  color,
+}: {
+  name: IconName;
+  focused: boolean;
+  color: string;
+}) {
+  return (
+    <View
+      style={{
+        width: 36,
+        height: 28,
+        borderRadius: 14,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: focused ? theme.colors.mint : "transparent",
+      }}
+    >
+      <Ionicons name={name} size={19} color={color} />
+    </View>
+  );
+}
+
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const bottomInset = Math.max(insets.bottom, 6);
 
   return (
     <Tabs
@@ -12,48 +41,52 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: theme.colors.forest,
         tabBarInactiveTintColor: theme.colors.muted,
-        tabBarActiveBackgroundColor: "rgba(35, 123, 98, 0.14)",
         tabBarHideOnKeyboard: true,
+        tabBarAllowFontScaling: false,
+        tabBarLabelPosition: "below-icon",
         tabBarStyle: {
-          position: "absolute",
-          left: 12,
-          right: 12,
-          bottom: Math.max(insets.bottom, 10),
-          height: 64,
-          paddingHorizontal: 6,
-          paddingTop: 6,
-          paddingBottom: 6,
-          borderRadius: 24,
-          backgroundColor: theme.colors.glass,
-          borderWidth: 1,
+          backgroundColor: theme.colors.card,
           borderTopWidth: 1,
-          borderColor: theme.colors.border,
           borderTopColor: theme.colors.border,
-          shadowColor: theme.colors.forest,
-          shadowOffset: { width: 0, height: 8 },
-          shadowOpacity: 0.14,
-          shadowRadius: 20,
-          elevation: 10,
+          height: 62 + bottomInset,
+          paddingTop: 6,
+          paddingBottom: Math.max(insets.bottom, 8),
+          paddingHorizontal: 4,
+          elevation: 8,
         },
         tabBarItemStyle: {
-          borderRadius: 16,
-          marginHorizontal: 2,
-          paddingVertical: 3,
+          paddingVertical: 0,
+          paddingHorizontal: 0,
         },
-        tabBarLabelStyle: {
-          fontSize: 10.5,
-          fontWeight: "700",
+        tabBarIconStyle: {
+          width: 36,
+          height: 28,
         },
+        tabBarLabel: ({ color, focused, children }) => (
+          <Text
+            numberOfLines={1}
+            allowFontScaling={false}
+            style={{
+              color,
+              fontSize: 10,
+              fontWeight: focused ? "700" : "600",
+              marginTop: 2,
+              includeFontPadding: false,
+            }}
+          >
+            {children}
+          </Text>
+        ),
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
           title: "Feed",
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon
               name={focused ? "flame" : "flame-outline"}
-              size={size}
+              focused={focused}
               color={color}
             />
           ),
@@ -63,10 +96,10 @@ export default function TabsLayout() {
         name="explore"
         options={{
           title: "Explore",
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon
               name={focused ? "compass" : "compass-outline"}
-              size={size}
+              focused={focused}
               color={color}
             />
           ),
@@ -76,10 +109,10 @@ export default function TabsLayout() {
         name="chat"
         options={{
           title: "Ask AI",
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon
               name={focused ? "sparkles" : "sparkles-outline"}
-              size={size}
+              focused={focused}
               color={color}
             />
           ),
@@ -89,10 +122,10 @@ export default function TabsLayout() {
         name="packages"
         options={{
           title: "Packages",
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon
               name={focused ? "briefcase" : "briefcase-outline"}
-              size={size}
+              focused={focused}
               color={color}
             />
           ),
@@ -102,10 +135,10 @@ export default function TabsLayout() {
         name="trips"
         options={{
           title: "Trips",
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon
               name={focused ? "map" : "map-outline"}
-              size={size}
+              focused={focused}
               color={color}
             />
           ),
@@ -115,10 +148,10 @@ export default function TabsLayout() {
         name="profile"
         options={{
           title: "Profile",
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon
               name={focused ? "person-circle" : "person-circle-outline"}
-              size={size}
+              focused={focused}
               color={color}
             />
           ),
