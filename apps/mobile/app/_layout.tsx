@@ -1,10 +1,31 @@
+import { useEffect } from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import * as Updates from "expo-updates";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "../auth-context";
 import { theme } from "../theme";
 
 export default function RootLayout() {
+  useEffect(() => {
+    if (__DEV__ || !Updates.isEnabled) return;
+    let active = true;
+    (async () => {
+      try {
+        const res = await Updates.checkForUpdateAsync();
+        if (active && res.isAvailable) {
+          await Updates.fetchUpdateAsync();
+          if (active) await Updates.reloadAsync();
+        }
+      } catch {
+        // Ignore offline / transient OTA errors
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <SafeAreaProvider>
       <AuthProvider>
