@@ -116,17 +116,17 @@ function scopeText(scope: string): string {
 
 function PermitAlertCardView({ card }: { card: PermitAlertCard }) {
   return (
-    <div className="rounded-2xl border border-[var(--alert-amber-border)] bg-[var(--alert-amber-bg)] p-4 text-[var(--alert-amber-body)] shadow-xs">
+    <div className="rich rounded-[24px] border border-[var(--alert-amber-border)] bg-[var(--alert-amber-bg)] p-4 sm:p-5 text-[var(--alert-amber-body)] shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-[var(--alert-amber-ink)] font-semibold text-sm">
           <AlertTriangle size={16} />
           <span>Permit &amp; Season Alert · {card.destination}</span>
         </div>
         <div className="flex flex-wrap gap-2 text-xs">
-          <span className="rounded-full bg-[var(--paper)] px-2.5 py-1 text-[var(--alert-amber-ink)] border border-[var(--alert-amber-border)] font-medium">
+          <span className="pill rounded-full bg-[var(--paper)] px-2.5 py-1 text-[var(--alert-amber-ink)] border border-[var(--alert-amber-border)] font-medium">
             Best: {card.bestMonths}
           </span>
-          <span className="rounded-full bg-[var(--paper)] px-2.5 py-1 text-[var(--ink)] border border-[var(--line)] font-medium">
+          <span className="pill rounded-full bg-[var(--paper)] px-2.5 py-1 text-[var(--ink)] border border-[var(--line)] font-medium">
             ~₹{card.avgDailyBudgetInr.toLocaleString("en-IN")}/day
           </span>
         </div>
@@ -218,7 +218,7 @@ function DeepLinkRow({
 
 function FlightsCardView({ card }: { card: FlightsCard }) {
   return (
-    <div className="rounded-2xl border border-[var(--badge-sky-border)] bg-[var(--surface-2)] p-4 text-[var(--ink)] shadow-xs">
+    <div className="rich rounded-[24px] border border-[var(--badge-sky-border)] bg-[var(--glass-raised,var(--surface-2))] p-4 sm:p-5 text-[var(--ink)] shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-[var(--badge-sky-ink)] font-semibold text-sm">
           <Plane size={16} />
@@ -227,7 +227,7 @@ function FlightsCardView({ card }: { card: FlightsCard }) {
           </span>
         </div>
         {(card.originCode || card.destCode) && (
-          <span className="rounded-full bg-[var(--badge-sky-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--badge-sky-ink)] border border-[var(--badge-sky-border)]">
+          <span className="pill rounded-full bg-[var(--badge-sky-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--badge-sky-ink)] border border-[var(--badge-sky-border)]">
             {card.originCode ?? "?"} → {card.destCode ?? "?"}
           </span>
         )}
@@ -248,7 +248,7 @@ function FlightsCardView({ card }: { card: FlightsCard }) {
 
 function TrainsCardView({ card }: { card: TrainsCard }) {
   return (
-    <div className="rounded-2xl border border-[var(--badge-emerald-border)] bg-[var(--surface-2)] p-4 text-[var(--ink)] shadow-xs">
+    <div className="rich rounded-[24px] border border-[var(--badge-emerald-border)] bg-[var(--glass-raised,var(--surface-2))] p-4 sm:p-5 text-[var(--ink)] shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-[var(--badge-emerald-ink)] font-semibold text-sm">
           <TrainFront size={16} />
@@ -257,7 +257,7 @@ function TrainsCardView({ card }: { card: TrainsCard }) {
           </span>
         </div>
         {(card.originCode || card.destCode) && (
-          <span className="rounded-full bg-[var(--badge-emerald-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--badge-emerald-ink)] border border-[var(--badge-emerald-border)]">
+          <span className="pill rounded-full bg-[var(--badge-emerald-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--badge-emerald-ink)] border border-[var(--badge-emerald-border)]">
             {card.originCode ?? "?"} → {card.destCode ?? "?"}
           </span>
         )}
@@ -278,7 +278,7 @@ function TrainsCardView({ card }: { card: TrainsCard }) {
 
 function AgentPackagesCardView({ card }: { card: AgentPackagesCard }) {
   return (
-    <div className="rounded-2xl border border-[var(--badge-teal-border)] bg-[var(--surface-2)] p-4 text-[var(--ink)] shadow-xs">
+    <div className="rich rounded-[24px] border border-[var(--badge-teal-border)] bg-[var(--glass-raised,var(--surface-2))] p-4 sm:p-5 text-[var(--ink)] shadow-xs">
       <div className="flex items-center justify-between gap-2 text-[var(--badge-teal-ink)] font-semibold text-sm">
         <div className="flex items-center gap-2">
           <PackageCheck size={16} />
@@ -358,10 +358,10 @@ function ItineraryActionCardView({ card }: { card: ItineraryActionCard }) {
   const href = `/plan?${params.toString()}`;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--badge-indigo-border)] bg-[var(--surface-2)] p-4 text-[var(--ink)] shadow-xs">
+    <div className="rich flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[var(--sea,var(--badge-indigo-border))]/45 bg-[var(--mint,var(--surface-2))] p-4 sm:p-5 text-[var(--ink)] shadow-xs">
       <div className="space-y-1">
-        <div className="flex items-center gap-2 text-sm font-semibold text-[var(--badge-indigo-ink)]">
-          <Compass size={16} />
+        <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
+          <Compass size={16} className="text-[var(--primary,var(--accent))]" />
           <span>Ready to build your {card.destination} itinerary?</span>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--hint)]">
@@ -380,7 +380,10 @@ function ItineraryActionCardView({ card }: { card: ItineraryActionCard }) {
           )}
         </div>
       </div>
-      <Link href={href} className="cta text-xs">
+      <Link
+        href={href}
+        className="cta !rounded-2xl !bg-[var(--primary,var(--accent))] !text-[var(--accent-ink)] text-xs"
+      >
         Open in Trip Planner <ArrowUpRight size={14} />
       </Link>
     </div>
@@ -693,7 +696,7 @@ export function Assistant({
           type="button"
           onClick={startNewChat}
           disabled={busy}
-          className="cta w-full justify-center text-xs"
+          className="cta w-full justify-center !rounded-2xl !bg-[var(--primary,var(--accent))] !text-[var(--accent-ink)] text-xs"
         >
           <Plus size={15} />
           <span>New Trip Chat</span>
@@ -716,7 +719,7 @@ export function Assistant({
                 key={r.id}
                 className={`group flex items-center gap-1 rounded-xl border px-2 py-1.5 transition-colors ${
                   active
-                    ? "bg-[var(--tint)] border-[var(--line-strong)]"
+                    ? "bg-[var(--mint,var(--tint))] border-[var(--sea,var(--line-strong))]/45"
                     : "bg-transparent border-transparent hover:bg-[var(--surface-2)]"
                 }`}
               >
@@ -724,10 +727,10 @@ export function Assistant({
                   type="button"
                   disabled={busy}
                   onClick={() => void selectConversation(r.id)}
-                  className={`flex-1 min-w-0 flex items-center gap-2 bg-transparent border-0 p-0 rounded-none text-left justify-start text-[13px] hover:bg-transparent hover:border-transparent ${
+                  className={`flex-1 min-w-0 flex items-center gap-2 !bg-transparent !border-0 !p-0 !rounded-none text-left !justify-start text-[13px] hover:!bg-transparent hover:!border-transparent ${
                     active
-                      ? "font-semibold text-[var(--accent-hover)]"
-                      : "font-medium text-[var(--ink)]"
+                      ? "!font-semibold !text-[var(--ink)]"
+                      : "!font-medium !text-[var(--ink)]"
                   }`}
                   title={r.title}
                 >
@@ -772,11 +775,11 @@ export function Assistant({
   );
 
   return (
-    <div className="relative flex h-[calc(100svh-144px)] md:h-[calc(100svh-92px)] min-h-[520px] w-full overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-xs">
+    <div className="relative flex h-[calc(100svh-144px)] md:h-[calc(100svh-92px)] min-h-[520px] w-full overflow-hidden rounded-[24px] border border-[var(--line)] bg-[var(--glass-raised,var(--paper))] shadow-[0_8px_32px_rgba(18,63,54,0.08)]">
       {/* Desktop Left Thread Sidebar */}
       <aside
         aria-label="Trip chat threads"
-        className="hidden lg:flex w-[240px] shrink-0 flex-col border-r border-[var(--line)] bg-[var(--cloud)]/75"
+        className="hidden lg:flex w-[240px] shrink-0 flex-col border-r border-[var(--line)] bg-[var(--glass-base,var(--cloud))] backdrop-blur-xl"
       >
         {sidebarContent}
       </aside>
@@ -792,7 +795,7 @@ export function Assistant({
           />
           <aside
             aria-label="Trip chat threads"
-            className="relative z-10 flex w-[272px] max-w-[85vw] flex-col border-r border-[var(--line)] bg-[var(--cloud)] shadow-xl"
+            className="relative z-10 flex w-[272px] max-w-[85vw] flex-col border-r border-[var(--line)] bg-[var(--paper)] shadow-xl"
           >
             <div className="flex items-center justify-between px-3 py-2.5 border-b border-[var(--line)]">
               <span className="text-xs font-bold uppercase tracking-wider text-[var(--hint)]">
@@ -815,7 +818,7 @@ export function Assistant({
       {/* Main Chat Canvas */}
       <section className="flex-1 min-w-0 flex flex-col bg-[var(--cloud)]/35">
         {/* Compact Workspace Top Bar */}
-        <div className="shrink-0 flex items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--paper)] px-4 sm:px-6 py-3">
+        <div className="shrink-0 flex items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--glass-base,var(--paper))] backdrop-blur-xl px-4 sm:px-6 py-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -828,7 +831,7 @@ export function Assistant({
             <h1 className="m-0 font-sans text-[16px] sm:text-[18px] font-bold tracking-tight text-[var(--ink)] truncate">
               Ask Trip Tales
             </h1>
-            <span className="hidden sm:inline-flex pill-badge text-[11px]">
+            <span className="pill hidden sm:inline-flex rounded-full bg-[var(--mint,var(--surface-2))] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink)]">
               English &amp; Hinglish
             </span>
           </div>
@@ -847,7 +850,7 @@ export function Assistant({
             )}
             <Link
               href="/plan"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-3 py-1 text-xs font-semibold text-[var(--ink)] hover:border-[var(--line-strong)] hover:text-[var(--accent-hover)]"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-3 py-1 text-xs font-semibold text-[var(--ink)] hover:border-[var(--primary,var(--line-strong))] hover:text-[var(--primary,var(--accent-hover))]"
             >
               <Compass size={13} />
               <span>Trip Planner</span>
@@ -875,13 +878,13 @@ export function Assistant({
                     type="button"
                     disabled={busy}
                     onClick={() => void send(prompt)}
-                    className="group flex flex-col items-start justify-between gap-2 rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-4 text-left transition hover:border-[var(--accent)] hover:bg-[var(--paper)] shadow-xs"
+                    className="group flex flex-col !items-start !justify-between gap-2.5 !rounded-[20px] !border-[var(--sea,var(--line))]/40 !bg-[var(--mint,var(--surface-2))] !p-4 text-left transition hover:!border-[var(--primary,var(--accent))] hover:shadow-sm"
                   >
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-hover)]">
+                    <span className="pill inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--paper)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--primary,var(--accent-hover))]">
                       <Icon size={12} />
                       <span>{tag}</span>
                     </span>
-                    <span className="text-[13.5px] font-medium leading-snug text-[var(--ink)] group-hover:text-[var(--accent-hover)]">
+                    <span className="text-[13.5px] font-semibold leading-snug text-[var(--ink)] group-hover:text-[var(--primary,var(--accent-hover))]">
                       {prompt}
                     </span>
                   </button>
@@ -893,7 +896,7 @@ export function Assistant({
               {messages.map((m) =>
                 m.role === "user" ? (
                   <div key={m.id} className="flex justify-end">
-                    <div className="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-br-xs bg-[var(--accent)] px-4 py-3 text-[14.5px] leading-relaxed text-[var(--accent-ink)] shadow-xs whitespace-pre-wrap break-words">
+                    <div className="max-w-[85%] sm:max-w-[75%] rounded-[20px] rounded-br-[4px] bg-[var(--primary,var(--accent))] px-4 py-3 text-[14.5px] leading-relaxed text-[var(--accent-ink)] shadow-xs whitespace-pre-wrap break-words">
                       {m.body}
                     </div>
                   </div>
@@ -901,7 +904,7 @@ export function Assistant({
                   <div
                     key={m.id}
                     role="article"
-                    className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] px-4 sm:px-6 py-5 shadow-xs"
+                    className="rich rounded-[24px] border border-[var(--line)] bg-[var(--glass-raised,var(--paper))] px-5 py-5 shadow-[0_4px_20px_rgba(18,63,54,0.05)] sm:px-6"
                   >
                     <div className="mb-3 flex items-center gap-2">
                       <TripTalesMark className="h-5 w-5 shrink-0" />
@@ -982,7 +985,7 @@ export function Assistant({
                 <div
                   role="status"
                   aria-live="polite"
-                  className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] px-5 py-4 shadow-xs"
+                  className="rich rounded-[24px] border border-[var(--line)] bg-[var(--glass-raised,var(--paper))] px-5 py-4 shadow-xs"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
@@ -1036,7 +1039,7 @@ export function Assistant({
         )}
 
         {/* Sticky Bottom Composer */}
-        <div className="shrink-0 border-t border-[var(--line)] bg-[var(--paper)] px-4 sm:px-6 py-3">
+        <div className="shrink-0 border-t border-[var(--line)] bg-[var(--glass-base,var(--paper))] backdrop-blur-xl px-4 sm:px-6 py-3">
           <form
             className="mx-auto max-w-[780px]"
             onSubmit={(e) => {
@@ -1044,7 +1047,7 @@ export function Assistant({
               void send(input);
             }}
           >
-            <div className="rounded-2xl border border-[var(--line-strong)] bg-[var(--surface-2)]/65 px-3.5 pt-3 pb-2.5 transition-colors focus-within:border-[var(--accent)] focus-within:bg-[var(--paper)] shadow-xs">
+            <div className="composer !m-0 flex !flex-col !items-stretch !gap-2 !rounded-[20px] border border-[var(--line-strong)] !bg-[var(--glass-raised,var(--surface-2))] px-4 pt-3 pb-2.5 backdrop-blur-xl transition-colors focus-within:border-[var(--primary,var(--accent))] focus-within:!bg-[var(--paper)] shadow-[0_8px_24px_rgba(18,63,54,0.06)]">
               <textarea
                 ref={textareaRef}
                 name="message"
@@ -1058,7 +1061,7 @@ export function Assistant({
                 maxLength={2000}
                 className="w-full min-h-[44px] max-h-[160px] resize-none border-0 bg-transparent p-0 m-0 rounded-none text-[14.5px] leading-relaxed text-[var(--ink)] placeholder:text-[var(--hint)] focus:outline-none"
               />
-              <div className="mt-2 flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--line)]/60">
+              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--line)]/60">
                 <span className="hidden sm:inline text-[11.5px] text-[var(--hint)]">
                   Enter to send · Shift+Enter for new line
                 </span>
@@ -1067,7 +1070,7 @@ export function Assistant({
                     <button
                       type="button"
                       onClick={() => void send(lastUserQuestion)}
-                      className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--paper)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--line-strong)]"
+                      className="inline-flex !h-auto !w-auto items-center gap-1 !rounded-full border border-[var(--line)] !bg-[var(--paper)] !px-3 !py-1.5 text-xs font-semibold !text-[var(--ink)] hover:border-[var(--line-strong)]"
                     >
                       <RotateCcw size={12} />
                       <span>Regenerate</span>
@@ -1077,7 +1080,7 @@ export function Assistant({
                     <button
                       type="button"
                       onClick={() => abort.current?.abort()}
-                      className="btn-secondary text-xs"
+                      className="btn-secondary !h-auto !w-auto text-xs"
                     >
                       <Square size={12} />
                       <span>Stop</span>
@@ -1086,7 +1089,7 @@ export function Assistant({
                     <button
                       type="submit"
                       disabled={!input.trim()}
-                      className="cta text-xs"
+                      className="cta !h-auto !w-auto !rounded-[14px] !bg-[var(--primary,var(--accent))] !px-4 !py-2 !text-[var(--accent-ink)] text-xs"
                     >
                       <ArrowUp size={14} />
                       <span>Send</span>

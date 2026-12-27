@@ -13,7 +13,7 @@
     color: var(--ink);
   }
   body {
-    font-family: "DM Sans Variable", sans-serif;
+    font-family: var(--font-jakarta), "DM Sans Variable", sans-serif;
     -webkit-font-smoothing: antialiased;
   }
   button {

@@ -6,7 +6,7 @@
     "version": "0.1.0",
     "platforms": ["android", "ios"],
     "userInterfaceStyle": "light",
-    "backgroundColor": "#F8F7F2",
+    "backgroundColor": "#F7F8F2",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -26,7 +26,7 @@
     "android": {
       "package": "com.triptales.app",
       "adaptiveIcon": {
-        "backgroundColor": "#0F4633"
+        "backgroundColor": "#123F36"
       },
       "permissions": [
         "android.permission.RECORD_AUDIO"

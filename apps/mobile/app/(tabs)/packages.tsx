@@ -115,7 +115,7 @@ export default function PackagesScreen() {
                 <Text
                   style={[
                     s.pillText,
-                    active && { color: theme.colors.accentHover },
+                    active && { color: theme.colors.forest, fontWeight: "700" },
                   ]}
                 >
                   {b.label}
@@ -149,13 +149,15 @@ export default function PackagesScreen() {
                   <Ionicons
                     name="shield-checkmark"
                     size={13}
-                    color={theme.colors.successText}
+                    color={theme.colors.primary}
                   />
                   <Text style={s.verifiedText}>{item.agent.name}</Text>
                 </View>
-                <Text style={s.ratingText}>
-                  ★ {item.agent.ratingAvg.toFixed(1)}
-                </Text>
+                <View style={s.ratingBadge}>
+                  <Text style={s.ratingText}>
+                    ★ {item.agent.ratingAvg.toFixed(1)}
+                  </Text>
+                </View>
               </View>
 
               <Pressable onPress={() => router.push(`/package/${item.slug}`)}>
@@ -260,7 +262,7 @@ const s = StyleSheet.create({
     gap: 8,
   },
   pill: {
-    paddingHorizontal: 13,
+    paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: theme.radius.pill,
     backgroundColor: theme.colors.card,
@@ -268,12 +270,12 @@ const s = StyleSheet.create({
     borderColor: theme.colors.border,
   },
   pillActive: {
-    backgroundColor: theme.colors.accent,
-    borderColor: theme.colors.accent,
+    backgroundColor: theme.colors.mint,
+    borderColor: theme.colors.sea,
   },
   pillBudgetActive: {
-    backgroundColor: theme.colors.accentTint,
-    borderColor: theme.colors.accentBorder,
+    backgroundColor: theme.colors.mint,
+    borderColor: theme.colors.sea,
   },
   pillText: {
     color: theme.colors.muted,
@@ -281,21 +283,26 @@ const s = StyleSheet.create({
     fontWeight: "600",
   },
   pillTextActive: {
-    color: theme.colors.accentText,
+    color: theme.colors.forest,
     fontWeight: "700",
   },
   listContent: {
     padding: theme.spacing.lg,
-    gap: 14,
-    paddingBottom: 32,
+    gap: 16,
+    paddingBottom: 104,
   },
   card: {
     backgroundColor: theme.colors.card,
-    borderRadius: theme.radius.lg,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: theme.colors.border,
     padding: theme.spacing.lg,
-    gap: 10,
+    gap: 12,
+    shadowColor: theme.colors.forest,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
+    elevation: 2,
   },
   topRow: {
     flexDirection: "row",
@@ -306,21 +313,29 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: theme.colors.successTint,
-    borderColor: theme.colors.successBorder,
+    backgroundColor: theme.colors.mint,
+    borderColor: theme.colors.accentBorder,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: theme.radius.pill,
+  },
+  verifiedText: {
+    color: theme.colors.forest,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  ratingBadge: {
+    backgroundColor: theme.colors.amberTint,
+    borderColor: theme.colors.amberBorder,
     borderWidth: 1,
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: theme.radius.pill,
   },
-  verifiedText: {
-    color: theme.colors.successText,
-    fontSize: 12,
-    fontWeight: "700",
-  },
   ratingText: {
     color: theme.colors.amberText,
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: "700",
   },
   pkgTitle: {
@@ -373,22 +388,22 @@ const s = StyleSheet.create({
   secondaryBtn: {
     minHeight: 42,
     paddingHorizontal: 14,
-    borderRadius: theme.radius.pill,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: theme.colors.borderStrong,
+    borderColor: theme.colors.border,
     backgroundColor: theme.colors.surface,
     justifyContent: "center",
   },
   secondaryText: {
-    color: theme.colors.text,
+    color: theme.colors.forest,
     fontSize: 13.5,
-    fontWeight: "600",
+    fontWeight: "700",
   },
   primaryBtn: {
     minHeight: 42,
-    paddingHorizontal: 16,
-    borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.accent,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+    backgroundColor: theme.colors.forest,
     justifyContent: "center",
   },
   primaryText: {
@@ -403,7 +418,7 @@ const s = StyleSheet.create({
   },
   emptyBox: {
     backgroundColor: theme.colors.card,
-    borderRadius: theme.radius.lg,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: theme.colors.border,
     padding: theme.spacing.xxl,

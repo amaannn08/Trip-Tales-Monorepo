@@ -4,9 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   directory,
   feed,
+  getDestinationBackdropStyle,
   getDestinationOverview,
   matchesCommunityDestination,
   resolveCommunitySlug,
+  resolveDestinationPhotoVariant,
   resolveHubSlug,
 } from "./index";
 import { DestinationSummaryCard } from "./destination-summary";
@@ -315,6 +317,7 @@ describe("getDestinationOverview", () => {
       }),
     );
 
+    expect(screen.getByText("INDIA DESTINATION HUB")).toBeTruthy();
     expect(screen.getByText("t/Sikkim")).toBeTruthy();
     expect(screen.getByText("4 stories")).toBeTruthy();
     expect(screen.getByText("12 members")).toBeTruthy();
@@ -421,5 +424,42 @@ describe("community feed and directory", () => {
     const list = await directory();
     expect(list.find((g) => g.slug === "goa")?.post_count).toBe(2);
     expect(list.find((g) => g.slug === "sikkim")?.post_count).toBe(1);
+  });
+});
+
+describe("destination photo sprite mapping", () => {
+  it("maps Himalayan, coastal, waterfall, and unknown destinations cleanly", () => {
+    expect(resolveDestinationPhotoVariant("sikkim")).toBe("sikkim");
+    expect(resolveDestinationPhotoVariant("darjeeling")).toBe("sikkim");
+    expect(resolveDestinationPhotoVariant("arunachal")).toBe("sikkim");
+    expect(resolveDestinationPhotoVariant("himachal")).toBe("sikkim");
+    expect(resolveDestinationPhotoVariant("ladakh")).toBe("ladakh");
+    expect(resolveDestinationPhotoVariant("spiti")).toBe("ladakh");
+    expect(resolveDestinationPhotoVariant("uttarakhand")).toBe("ladakh");
+    expect(resolveDestinationPhotoVariant("kashmir")).toBe("ladakh");
+    expect(resolveDestinationPhotoVariant("goa")).toBe("goa");
+    expect(resolveDestinationPhotoVariant("andaman")).toBe("goa");
+    expect(resolveDestinationPhotoVariant("kerala")).toBe("goa");
+    expect(resolveDestinationPhotoVariant("gokarna")).toBe("goa");
+    expect(resolveDestinationPhotoVariant("pondicherry")).toBe("goa");
+    expect(resolveDestinationPhotoVariant("meghalaya")).toBe("meghalaya");
+    expect(resolveDestinationPhotoVariant("coorg")).toBe("meghalaya");
+    expect(resolveDestinationPhotoVariant("solotravel")).toBe("unknown");
+
+    expect(getDestinationBackdropStyle("sikkim", "hero").backgroundPosition).toBe(
+      "0% 16%",
+    );
+    expect(getDestinationBackdropStyle("goa", "card").backgroundPosition).toBe(
+      "100% 0%",
+    );
+    expect(
+      getDestinationBackdropStyle("meghalaya", "hero").backgroundPosition,
+    ).toBe("0% 84%");
+    expect(
+      getDestinationBackdropStyle("ladakh", "hero").backgroundPosition,
+    ).toBe("100% 84%");
+    expect(
+      String(getDestinationBackdropStyle("unknown", "hero").backgroundImage),
+    ).toContain("linear-gradient");
   });
 });

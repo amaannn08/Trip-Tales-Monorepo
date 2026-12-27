@@ -94,22 +94,17 @@ export function PostCard({ post, uid }: Props) {
               {authorName} · {formatDateShort(post.published_at)}
             </Text>
           </View>
-          {reddit ? (
-            <View style={s.redditBadge}>
-              <Ionicons
-                name="logo-reddit"
-                size={12}
-                color={theme.colors.redditText}
-              />
-              <Text style={s.redditText}>From Reddit</Text>
-            </View>
-          ) : (
+          {!reddit ? (
             <View style={s.typeBadge}>
               <Text style={s.typeText}>
                 {post.pinned ? "Pinned" : post.flair || post.post_type || "Story"}
               </Text>
             </View>
-          )}
+          ) : post.flair ? (
+            <View style={s.typeBadge}>
+              <Text style={s.typeText}>{post.flair}</Text>
+            </View>
+          ) : null}
         </View>
 
         {heroUrl ? (
@@ -219,11 +214,22 @@ export function PostCard({ post, uid }: Props) {
           <Ionicons
             name="sparkles-outline"
             size={16}
-            color={theme.colors.accentHover}
+            color={theme.colors.primary}
           />
           <Text style={s.askAiText}>Ask AI</Text>
         </Pressable>
       </View>
+
+      {reddit ? (
+        <View style={s.redditFooter}>
+          <Ionicons
+            name="logo-reddit"
+            size={12}
+            color={theme.colors.muted}
+          />
+          <Text style={s.redditFooterText}>Via Reddit</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -231,17 +237,22 @@ export function PostCard({ post, uid }: Props) {
 const s = StyleSheet.create({
   card: {
     backgroundColor: theme.colors.card,
-    borderRadius: theme.radius.lg,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: theme.colors.border,
     overflow: "hidden",
+    shadowColor: theme.colors.forest,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
+    elevation: 2,
   },
   mainTap: {
     padding: theme.spacing.lg,
-    gap: 10,
+    gap: 12,
   },
   pressed: {
-    opacity: 0.92,
+    opacity: 0.94,
   },
   headerRow: {
     flexDirection: "row",
@@ -249,17 +260,17 @@ const s = StyleSheet.create({
     gap: 10,
   },
   avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: theme.colors.accentTint,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: theme.colors.mint,
     borderWidth: 1,
     borderColor: theme.colors.accentBorder,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarText: {
-    color: theme.colors.accentHover,
+    color: theme.colors.forest,
     fontWeight: "700",
     fontSize: 14,
   },
@@ -268,29 +279,13 @@ const s = StyleSheet.create({
   },
   communityText: {
     color: theme.colors.text,
-    fontWeight: "600",
+    fontWeight: "700",
     fontSize: 14,
   },
   authorText: {
     color: theme.colors.muted,
     fontSize: 12,
     marginTop: 1,
-  },
-  redditBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    backgroundColor: theme.colors.redditTint,
-    borderColor: theme.colors.redditBorder,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: theme.radius.pill,
-  },
-  redditText: {
-    color: theme.colors.redditText,
-    fontSize: 12,
-    fontWeight: "700",
   },
   typeBadge: {
     backgroundColor: theme.colors.surface,
@@ -302,13 +297,13 @@ const s = StyleSheet.create({
   },
   typeText: {
     color: theme.colors.muted,
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: "600",
   },
   hero: {
     width: "100%",
     aspectRatio: 16 / 10,
-    borderRadius: theme.radius.md,
+    borderRadius: 16,
     backgroundColor: theme.colors.surface,
   },
   title: {
@@ -316,11 +311,12 @@ const s = StyleSheet.create({
     fontSize: 18,
     fontWeight: "700",
     lineHeight: 24,
+    letterSpacing: -0.3,
   },
   description: {
     color: theme.colors.textSecondary,
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 21,
   },
   chipsRow: {
     flexDirection: "row",
@@ -340,7 +336,7 @@ const s = StyleSheet.create({
     borderRadius: theme.radius.pill,
   },
   chipAccent: {
-    backgroundColor: theme.colors.accentTint,
+    backgroundColor: theme.colors.mint,
     borderColor: theme.colors.accentBorder,
   },
   chipText: {
@@ -349,7 +345,8 @@ const s = StyleSheet.create({
     fontWeight: "600",
   },
   chipAccentText: {
-    color: theme.colors.accentHover,
+    color: theme.colors.forest,
+    fontWeight: "700",
   },
   actionsRow: {
     flexDirection: "row",
@@ -357,11 +354,11 @@ const s = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
     paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.xs,
+    paddingVertical: 6,
     gap: 6,
   },
   actionBtn: {
-    minHeight: 44,
+    minHeight: 42,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
@@ -374,19 +371,32 @@ const s = StyleSheet.create({
     fontWeight: "600",
   },
   actionTextActive: {
-    color: theme.colors.accentHover,
+    color: theme.colors.primary,
   },
   askAiBtn: {
     marginLeft: "auto",
-    backgroundColor: theme.colors.accentTint,
+    backgroundColor: theme.colors.mint,
     borderWidth: 1,
     borderColor: theme.colors.accentBorder,
-    paddingHorizontal: 12,
-    minHeight: 36,
+    paddingHorizontal: 14,
+    minHeight: 38,
   },
   askAiText: {
-    color: theme.colors.accentHover,
+    color: theme.colors.forest,
     fontSize: 13,
     fontWeight: "700",
+  },
+  redditFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: theme.spacing.lg,
+    paddingBottom: 10,
+    paddingTop: 2,
+  },
+  redditFooterText: {
+    color: theme.colors.muted,
+    fontSize: 11.5,
+    fontWeight: "500",
   },
 });

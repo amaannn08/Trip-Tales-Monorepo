@@ -9,6 +9,7 @@ import {
   Sparkles,
   Calendar,
   Wallet,
+  Image as ImageIcon,
 } from "lucide-react";
 import { currencies, groups, type Story } from "./schema";
 import type { search } from "../search";
@@ -23,6 +24,30 @@ function isRedditStory(item: Story): boolean {
       extra.source_url?.includes("reddit.com") ||
       extra.reddit_thread_id,
   );
+}
+
+function spriteClass(
+  item: Story,
+): "sikkim" | "goa" | "meghalaya" | "ladakh" | null {
+  const haystack = `${item.community ?? ""} ${item.destination ?? ""}`.toLowerCase();
+  if (haystack.includes("sikkim")) return "sikkim";
+  if (haystack.includes("goa")) return "goa";
+  if (haystack.includes("meghalaya")) return "meghalaya";
+  if (haystack.includes("ladakh")) return "ladakh";
+  return null;
+}
+
+function seasonLabel(item: Story): string | null {
+  if (!item.start_date) return null;
+  const parsed = new Date(item.start_date);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toLocaleDateString("en-US", { month: "short" });
+}
+
+function formatBudget(item: Story): string | null {
+  if (item.budget_per_person == null) return null;
+  const prefix = item.currency === "INR" ? "₹" : `${item.currency} `;
+  return `${prefix}${item.budget_per_person.toLocaleString("en-IN")}`;
 }
 
 function askPrompt(item: Story): string {
@@ -47,8 +72,13 @@ export function Cards({
       {items.map((item) => {
         const href = "/posts/" + item.id + (mine ? "/edit" : "");
         const reddit = isRedditStory(item);
+        const primaryPhoto = item.post_media[0]?.url;
+        const sprite = spriteClass(item);
+        const season = seasonLabel(item);
+        const budget = formatBudget(item);
+        const hasBanner = Boolean(primaryPhoto || sprite);
         return (
-          <div className="story" key={item.id}>
+          <article className="card feedpost" key={item.id}>
             <div className="byline">
               <span className="avatar">
                 {(item.community || item.destination || "T")[0].toUpperCase()}
@@ -90,66 +120,103 @@ export function Cards({
               )}
             </div>
             <Link href={href}>
-              <h2>{item.title || "Untitled draft"}</h2>
-              <p className="line-clamp-3">{item.description}</p>
+              <h2 className="posttitle">{item.title || "Untitled draft"}</h2>
+              <p className="postexcerpt line-clamp-3">{item.description}</p>
             </Link>
-            {item.post_media.length > 0 && (
-              <div className="strip">
-                {item.post_media.map((photo) => (
-                  <Link
-                    key={photo.id}
-                    href={href}
-                    className="cover"
-                    aria-label={item.title}
-                    style={{ backgroundImage: 'url("' + photo.url + '")' }}
-                  />
-                ))}
+            {hasBanner ? (
+              <Link
+                href={href}
+                aria-label={item.title || item.destination || "Trip story"}
+                className={
+                  primaryPhoto
+                    ? "postphoto"
+                    : `postphoto photograph ${sprite ?? ""}`
+                }
+                style={
+                  primaryPhoto
+                    ? { backgroundImage: `url("${primaryPhoto}")` }
+                    : undefined
+                }
+              >
+                {(item.destination ||
+                  item.duration_days ||
+                  budget ||
+                  season) && (
+                  <div className="postmeta">
+                    {item.destination && (
+                      <span className="pill green">
+                        <MapPin size={13} />
+                        {item.destination}
+                      </span>
+                    )}
+                    {item.duration_days && (
+                      <span className="pill">
+                        <Calendar size={13} />
+                        {item.duration_days} days
+                      </span>
+                    )}
+                    {budget && (
+                      <span className="pill sand">
+                        <Wallet size={13} />
+                        {budget} / person
+                      </span>
+                    )}
+                    {season && <span className="pill">{season}</span>}
+                  </div>
+                )}
+                <span className="phototag">
+                  <ImageIcon size={13} />
+                  {item.post_media.length > 1
+                    ? `${item.post_media.length} trip photos`
+                    : primaryPhoto
+                      ? "View trip photo"
+                      : `${item.destination || "India"} route`}
+                </span>
+              </Link>
+            ) : (
+              <div className="meta-chips">
+                {item.destination && (
+                  <span className="meta-chip meta-chip-place">
+                    <MapPin size={13} />
+                    {item.destination}
+                  </span>
+                )}
+                {item.duration_days && (
+                  <span className="meta-chip">
+                    <Calendar size={13} />
+                    {item.duration_days} days
+                  </span>
+                )}
+                {budget && (
+                  <span className="meta-chip">
+                    <Wallet size={13} />
+                    {budget} / person
+                  </span>
+                )}
+                {season && <span className="meta-chip">{season}</span>}
               </div>
             )}
-            <div className="meta-chips">
-              {item.destination && (
-                <span className="meta-chip meta-chip-place">
-                  <MapPin size={13} />
-                  {item.destination}
-                </span>
-              )}
-              {item.duration_days && (
-                <span className="meta-chip">
-                  <Calendar size={13} />
-                  {item.duration_days} days
-                </span>
-              )}
-              {item.budget_per_person != null && (
-                <span className="meta-chip">
-                  <Wallet size={13} />
-                  {item.currency}{" "}
-                  {item.budget_per_person.toLocaleString("en-IN")} / person
-                </span>
-              )}
-            </div>
             {mine ? (
               <div className="interactions">
                 <Link href={href}>Edit {item.status}</Link>
               </div>
             ) : (
-              <>
+              <div className="postactions">
                 <Interactions
                   post={item}
                   stats={stats[item.id]}
                   reload={reload}
                 />
-                <div style={{ marginTop: 10, display: "flex", justifyContent: "flex-end" }}>
-                  <Link
-                    className="meta-chip meta-chip-place"
-                    href={"/ask?q=" + encodeURIComponent(askPrompt(item))}
-                  >
-                    <Sparkles size={13} />
-                    Ask AI about this trip
-                  </Link>
-                </div>
-              </>
+                <Link
+                  className="act ai"
+                  href={"/ask?q=" + encodeURIComponent(askPrompt(item))}
+                >
+                  <Sparkles size={14} />
+                  <span>Ask AI</span>
+                </Link>
+              </div>
             )}
-          </div>
+          </article>
         );
       })}
     </div>

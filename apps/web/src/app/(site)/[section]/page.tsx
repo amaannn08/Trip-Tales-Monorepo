@@ -2,8 +2,10 @@ import {
   DESTINATION_COMMUNITY_SLUGS,
   directory,
   feed,
+  getDestinationBackdropStyle,
   isAdmin,
   resolveCommunitySlug,
+  resolveDestinationPhotoVariant,
 } from "@/features/community";
 import { Action } from "@/features/community/controls";
 import { Settings } from "@/features/community/forms";
@@ -38,51 +40,90 @@ export default async function Section({
     const renderGroupCard = (g: (typeof allGroups)[number]) => {
       const postCount = g.post_count ?? 0;
       const memberCount = g.members?.[0]?.count ?? 0;
+      const variant = resolveDestinationPhotoVariant(g.slug, g.name);
       return (
-        <div
+        <article
           key={g.slug}
-          className="flex flex-col justify-between rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-4 text-[var(--ink)] transition hover:border-[var(--line-strong)]"
+          className="destcard !m-0 flex flex-col justify-between overflow-hidden rounded-[24px] border border-[var(--line)] bg-[var(--glass-raised,var(--paper))] !p-0 text-[var(--ink)] shadow-[0_8px_32px_rgba(18,63,54,0.06)] transition hover:border-[var(--line-strong)]"
         >
-          <div>
-            <div className="flex items-start justify-between gap-3">
+          <Link
+            href={"/t/" + g.slug}
+            className="relative block h-[144px] w-full overflow-hidden bg-[#123f36]"
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={getDestinationBackdropStyle(variant, "card")}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(8,36,28,0.10) 0%, rgba(8,36,28,0.68) 100%)",
+              }}
+            />
+            <span className="pill absolute bottom-3 left-3 z-10 rounded-full border border-white/30 bg-[#123f36]/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+              {DESTINATION_COMMUNITY_SLUGS.has(g.slug)
+                ? "Destination Hub"
+                : "Travel Topic"}
+            </span>
+          </Link>
+
+          <div className="body flex flex-1 flex-col justify-between gap-3 p-4">
+            <div>
               <Link
                 href={"/t/" + g.slug}
-                className="text-base font-bold text-[var(--ink)] hover:text-[var(--accent-hover)]"
+                className="text-lg font-extrabold tracking-tight text-[var(--ink)] hover:text-[var(--primary,var(--accent-hover))]"
               >
                 t/{g.name}
               </Link>
-              {!["owner", "banned"].includes(g.role ?? "") && (
-                <Action
-                  path={"communities/" + g.slug + "/membership"}
-                  method={g.role ? "DELETE" : "PUT"}
-                  className="shrink-0 rounded-full border border-[var(--line-strong)] bg-[var(--surface-2)] px-3 py-1 text-xs font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:bg-[var(--surface-3)]"
+              <p className="!m-0 mt-1 line-clamp-2 text-[13px] leading-relaxed text-[var(--hint)]">
+                {g.description}
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="pill rounded-full bg-[var(--mint,var(--surface-2))] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--ink)]">
+                  {postCount} {postCount === 1 ? "story" : "stories"}
+                </span>
+                <span className="pill rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--hint)]">
+                  {memberCount} {memberCount === 1 ? "member" : "members"}
+                </span>
+                {g.role && (
+                  <span className="pill rounded-full border border-[var(--badge-emerald-border)] bg-[var(--badge-emerald-bg)] px-2.5 py-1 text-[11.5px] font-semibold capitalize text-[var(--badge-emerald-ink)]">
+                    {g.role}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 border-t border-[var(--line)] pt-3">
+                {!["owner", "banned"].includes(g.role ?? "") ? (
+                  <Action
+                    path={"communities/" + g.slug + "/membership"}
+                    method={g.role ? "DELETE" : "PUT"}
+                    className={
+                      g.role
+                        ? "!rounded-xl !border-[var(--line-strong)] !bg-[var(--surface-2)] !px-3.5 !py-1.5 !text-xs !font-semibold !text-[var(--ink)] transition hover:!border-[var(--accent)]"
+                        : "!rounded-xl !border-transparent !bg-[var(--mint,var(--tint))] !px-3.5 !py-1.5 !text-xs !font-bold !text-[var(--ink)] transition hover:!brightness-95"
+                    }
+                  >
+                    {g.role ? "Leave" : "Join"}
+                  </Action>
+                ) : (
+                  <span />
+                )}
+                <Link
+                  href={"/t/" + g.slug}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] transition hover:border-[var(--primary,var(--accent))] hover:text-[var(--primary,var(--accent-hover))]"
                 >
-                  {g.role ? "Leave" : "Join"}
-                </Action>
-              )}
+                  Open →
+                </Link>
+              </div>
             </div>
-            <Link href={"/t/" + g.slug} className="mt-1.5 block text-xs leading-relaxed text-[var(--hint)]">
-              {g.description}
-            </Link>
           </div>
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--line)] pt-2.5 text-xs text-[var(--hint)]">
-            <div className="flex items-center gap-3">
-              <span>
-                {postCount} {postCount === 1 ? "post" : "posts"}
-              </span>
-              <span>·</span>
-              <span>
-                {memberCount} {memberCount === 1 ? "member" : "members"}
-              </span>
-            </div>
-            <Link
-              href={"/t/" + g.slug}
-              className="font-semibold text-[var(--accent)] hover:text-[var(--accent-hover)] hover:underline"
-            >
-              Open →
-            </Link>
-          </div>
-        </div>
+        </article>
       );
     };
 

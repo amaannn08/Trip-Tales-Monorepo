@@ -16,14 +16,22 @@ import {
   resolveCommunitySlug,
   resolveHubSlug,
 } from "./destinations";
+import {
+  getDestinationBackdropStyle,
+  resolveDestinationPhotoVariant,
+  type DestinationPhotoVariant,
+} from "./destination-photo";
 
 export {
   DESTINATION_COMMUNITY_SLUGS,
   DESTINATION_COMMUNITY_SPECS,
+  getDestinationBackdropStyle,
   getDestinationSpec,
   matchesCommunityDestination,
   resolveCommunitySlug,
+  resolveDestinationPhotoVariant,
   resolveHubSlug,
+  type DestinationPhotoVariant,
 };
 
 const slug = z

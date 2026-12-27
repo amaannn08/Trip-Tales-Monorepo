@@ -23,13 +23,18 @@ export function Detail({ item }: { item: Story }) {
     .join(" ");
 
   return (
-    <article>
+    <article className="card detail-article">
       <div className="detail-header-row">
         <div className="place" style={{ margin: 0 }}>
           <MapPin size={15} />
           {item.origin && item.origin + " → "}
           {item.destination}
         </div>
+        {item.community && (
+          <Link className="pill green" href={"/t/" + item.community}>
+            t/{item.community}
+          </Link>
+        )}
       </div>
       <h1>{item.title}</h1>
       <p className="muted">

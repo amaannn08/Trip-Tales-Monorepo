@@ -124,9 +124,11 @@ export default function ExploreScreen() {
                   <Text style={s.hubName} numberOfLines={1}>
                     {item.name}
                   </Text>
-                  <Text style={s.hubState} numberOfLines={1}>
-                    {item.state}
-                  </Text>
+                  <View style={s.statePill}>
+                    <Text style={s.hubState} numberOfLines={1}>
+                      {item.state}
+                    </Text>
+                  </View>
                 </View>
 
                 <View
@@ -197,14 +199,24 @@ export default function ExploreScreen() {
                 </View>
 
                 <View style={s.cardFooter}>
-                  <Text style={s.budgetText}>
-                    ~{formatInr(item.avgDailyBudgetInr)}/day
-                  </Text>
-                  {item.bestMonths?.length ? (
-                    <Text style={s.monthsText} numberOfLines={1}>
-                      {formatMonths(item.bestMonths.slice(0, 3))}
+                  <View>
+                    <Text style={s.budgetText}>
+                      ~{formatInr(item.avgDailyBudgetInr)}/day
                     </Text>
-                  ) : null}
+                    {item.bestMonths?.length ? (
+                      <Text style={s.monthsText} numberOfLines={1}>
+                        {formatMonths(item.bestMonths.slice(0, 3))}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <View style={s.planPill}>
+                    <Text style={s.planPillText}>Plan</Text>
+                    <Ionicons
+                      name="arrow-forward"
+                      size={12}
+                      color={theme.colors.forest}
+                    />
+                  </View>
                 </View>
               </Pressable>
             );
@@ -253,10 +265,10 @@ const s = StyleSheet.create({
     backgroundColor: theme.colors.card,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
-    paddingHorizontal: 12,
+    borderRadius: 16,
+    paddingHorizontal: 14,
     marginTop: 6,
-    minHeight: 46,
+    minHeight: 48,
   },
   searchInput: {
     flex: 1,
@@ -267,7 +279,7 @@ const s = StyleSheet.create({
   listContent: {
     padding: theme.spacing.lg,
     gap: 12,
-    paddingBottom: 32,
+    paddingBottom: 104,
   },
   row: {
     gap: 12,
@@ -275,24 +287,37 @@ const s = StyleSheet.create({
   card: {
     flex: 1,
     backgroundColor: theme.colors.card,
-    borderRadius: theme.radius.lg,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    padding: 13,
+    padding: 14,
     gap: 8,
+    shadowColor: theme.colors.forest,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.05,
+    shadowRadius: 14,
+    elevation: 2,
   },
   cardTop: {
-    gap: 2,
+    gap: 4,
   },
   hubName: {
     color: theme.colors.text,
-    fontSize: 16,
+    fontSize: 16.5,
     fontWeight: "700",
+    letterSpacing: -0.2,
+  },
+  statePill: {
+    alignSelf: "flex-start",
+    backgroundColor: theme.colors.mint,
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
   },
   hubState: {
-    color: theme.colors.muted,
-    fontSize: 12,
-    fontWeight: "600",
+    color: theme.colors.forest,
+    fontSize: 11,
+    fontWeight: "700",
   },
   permitBadge: {
     flexDirection: "row",
@@ -341,20 +366,37 @@ const s = StyleSheet.create({
     flex: 1,
   },
   cardFooter: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
-    paddingTop: 8,
+    paddingTop: 10,
     marginTop: "auto",
-    gap: 2,
+    gap: 6,
   },
   budgetText: {
-    color: theme.colors.accentHover,
+    color: theme.colors.primary,
     fontSize: 13.5,
     fontWeight: "700",
   },
   monthsText: {
     color: theme.colors.muted,
+    fontSize: 11,
+  },
+  planPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    backgroundColor: theme.colors.mint,
+    borderRadius: theme.radius.pill,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+  },
+  planPillText: {
+    color: theme.colors.forest,
     fontSize: 11.5,
+    fontWeight: "700",
   },
   center: {
     flex: 1,
@@ -363,7 +405,7 @@ const s = StyleSheet.create({
   },
   emptyBox: {
     backgroundColor: theme.colors.card,
-    borderRadius: theme.radius.lg,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: theme.colors.border,
     padding: theme.spacing.xl,

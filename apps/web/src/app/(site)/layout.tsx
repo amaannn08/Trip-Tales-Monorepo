@@ -94,6 +94,9 @@ export default async function Layout({
               aria-label="Search Trip Tales"
               placeholder="Search trips, places and communities"
             />
+            <span className="shortcut" aria-hidden="true">
+              /
+            </span>
           </form>
           <div className="header-actions">
             <Link href="/ask" className="ask-pill">
@@ -125,30 +128,33 @@ export default async function Layout({
       </header>
       <div className="workspace">
         <div className="sidebar">
-          {links.map(([url, Icon, title]) => (
-            <Link key={url} href={url}>
-              <Icon />
-              <span className="community-name">{title}</span>
-            </Link>
-          ))}
-          <hr />
-          <h3>
-            {joined.length ? "Joined communities" : "Discover communities"}
-          </h3>
-          {sidebarGroups.map((group) => (
-            <Link
-              key={group.slug}
-              href={"/t/" + group.slug}
-              title={"t/" + group.name}
-            >
-              <span className="avatar">{group.name[0]}</span>
-              <span className="community-name">t/{group.name}</span>
-            </Link>
-          ))}
+          <div className="sidebar-panel">
+            {links.map(([url, Icon, title]) => (
+              <Link key={url} href={url}>
+                <Icon />
+                <span className="community-name">{title}</span>
+              </Link>
+            ))}
+            <hr />
+            <h3>
+              {joined.length ? "Joined communities" : "Discover communities"}
+            </h3>
+            {sidebarGroups.map((group) => (
+              <Link
+                key={group.slug}
+                href={"/t/" + group.slug}
+                title={"t/" + group.name}
+              >
+                <span className="avatar">{group.name[0]}</span>
+                <span className="community-name">t/{group.name}</span>
+              </Link>
+            ))}
+          </div>
         </div>
         <div className="wrap">{children}</div>
         <div className="rail">
-          <div className="adventure">
+          <div className="railhero">
+            <Sparkles size={28} />
             <h2>Where to next?</h2>
             <p>Build a day-by-day plan around your budget.</p>
             <Link className="cta" href="/plan">

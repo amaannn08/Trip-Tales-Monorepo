@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
+  ArrowRight,
   Calendar,
   Check,
   CheckCircle2,
@@ -19,6 +20,10 @@ import {
   XCircle,
 } from "lucide-react";
 import { api } from "@/features/community/controls";
+import {
+  getDestinationBackdropStyle,
+  resolveDestinationPhotoVariant,
+} from "@/features/community/destination-photo";
 import {
   MONTH_SHORT,
   formatInr,
@@ -117,29 +122,27 @@ export function PackagesCatalog({
   }
 
   return (
-    <>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "baseline",
-          flexWrap: "wrap",
-          gap: 12,
-        }}
-      >
+    <div className="space-y-5">
+      <div className="sectionhead flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1>Verified Indian Travel Packages</h1>
-          <p>
+          <h1 className="!mb-1">Verified Indian Travel Packages</h1>
+          <p className="sub !m-0 max-w-[660px] text-sm text-[var(--hint)]">
             Handpicked circuits from vetted local operators across Sikkim,
             Meghalaya, Ladakh, Spiti, Kashmir, Kerala, Goa, and more.
           </p>
         </div>
-        <Link href="/admin/packages" className="muted">
+        <Link
+          href="/admin/packages"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--glass-raised,var(--paper))] px-3.5 py-2 text-xs font-semibold text-[var(--ink)] transition hover:border-[var(--primary,var(--accent))] hover:text-[var(--primary,var(--accent-hover))]"
+        >
           Partner / Admin Portal →
         </Link>
       </div>
 
-      <form className="box fields" onSubmit={handleSubmit}>
+      <form
+        className="rich fields !m-0 rounded-[24px] border border-[var(--line)] bg-[var(--glass-raised,var(--paper))] p-4 shadow-[0_8px_32px_rgba(18,63,54,0.06)] sm:p-5"
+        onSubmit={handleSubmit}
+      >
         <label>
           Destination or State
           <input
@@ -191,7 +194,7 @@ export function PackagesCatalog({
             name="month"
             value={month}
             onChange={(e) => setMonth(e.target.value)}
-            style={{ marginBottom: 0 }}
+            className="!mb-0"
           >
             <option value="">Any month</option>
             {MONTH_SHORT.slice(1).map((label, idx) => (
@@ -201,13 +204,17 @@ export function PackagesCatalog({
             ))}
           </select>
         </label>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <button type="submit" className="cta" disabled={busy}>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="submit"
+            className="cta !rounded-2xl !bg-[var(--primary,var(--accent))] !px-5 !py-2.5 !text-xs !font-bold !text-white shadow-sm"
+            disabled={busy}
+          >
             {busy ? "Filtering…" : "Find packages"}
           </button>
           <button
             type="button"
-            className="btn-secondary"
+            className="btn-secondary !rounded-2xl !px-4 !py-2.5 !text-xs"
             onClick={handleReset}
             disabled={busy}
           >
@@ -216,53 +223,44 @@ export function PackagesCatalog({
         </div>
       </form>
 
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className="rounded-2xl border border-[var(--alert-amber-border)] bg-[var(--alert-amber-bg)] px-4 py-3 text-xs font-medium text-[var(--alert-amber-ink)]"
+        >
+          {error}
+        </p>
+      )}
 
       {userInquiries.length > 0 && (
-        <details className="box" style={{ padding: "14px 20px" }}>
-          <summary>Your quote requests ({userInquiries.length})</summary>
-          <div style={{ display: "grid", gap: 12, marginTop: 14 }}>
+        <details className="!my-0 rounded-[20px] border border-[var(--line)] bg-[var(--glass-raised,var(--paper))] px-5 py-3.5 shadow-xs">
+          <summary className="text-sm font-bold text-[var(--ink)]">
+            Your quote requests ({userInquiries.length})
+          </summary>
+          <div className="mt-3 grid gap-3">
             {userInquiries.map((inq) => (
               <div
                 key={inq.id}
-                style={{
-                  borderTop: "1px solid var(--line)",
-                  paddingTop: 10,
-                  display: "flex",
-                  justifyContent: "space-between",
-                  flexWrap: "wrap",
-                  gap: 8,
-                }}
+                className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-2.5"
               >
                 <div>
                   {inq.package ? (
                     <Link
                       href={`/packages/${inq.package.slug}`}
-                      style={{ fontWeight: 650 }}
+                      className="text-sm font-semibold text-[var(--ink)] hover:text-[var(--primary,var(--accent-hover))]"
                     >
                       {inq.package.title}
                     </Link>
                   ) : (
-                    <strong>Package inquiry</strong>
+                    <strong className="text-sm">Package inquiry</strong>
                   )}
-                  <div className="muted" style={{ fontSize: 13 }}>
+                  <div className="text-xs text-[var(--hint)]">
                     From {inq.originCity} · {inq.pax} travellers
                     {inq.travelStart ? ` · Start ${inq.travelStart}` : ""}
                     {inq.agent ? ` · ${inq.agent.name}` : ""}
                   </div>
                 </div>
-                <span
-                  style={{
-                    background: "var(--tint)",
-                    color: "var(--accent)",
-                    padding: "4px 10px",
-                    borderRadius: 999,
-                    fontSize: 12,
-                    fontWeight: 650,
-                    alignSelf: "center",
-                    textTransform: "capitalize",
-                  }}
-                >
+                <span className="pill rounded-full bg-[var(--mint,var(--tint))] px-3 py-1 text-xs font-semibold capitalize text-[var(--badge-emerald-ink)]">
                   {inq.status}
                 </span>
               </div>
@@ -272,189 +270,147 @@ export function PackagesCatalog({
       )}
 
       {packages.length === 0 ? (
-        <div className="box" style={{ textAlign: "center", padding: 36 }}>
-          <h2>No packages match those filters</h2>
-          <p>
+        <div className="rich rounded-[24px] border border-[var(--line)] bg-[var(--glass-raised,var(--paper))] p-9 text-center shadow-sm">
+          <h2 className="!mt-0">No packages match those filters</h2>
+          <p className="mx-auto max-w-[460px] text-sm text-[var(--hint)]">
             Try widening your budget, removing the month filter, or searching a
             broader state name.
           </p>
-          <div style={{ marginTop: 16 }}>
-            <button type="button" className="cta" onClick={handleReset}>
+          <div className="mt-4">
+            <button
+              type="button"
+              className="cta !rounded-2xl !bg-[var(--primary,var(--accent))] !text-white"
+              onClick={handleReset}
+            >
               Show all packages
             </button>
           </div>
         </div>
       ) : (
-        <div className="cards">
-          {packages.map((pkg) => (
-            <article
-              key={pkg.id}
-              className="box card"
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-                gap: 14,
-                margin: 0,
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: 8,
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <span className="place" style={{ margin: 0 }}>
-                    <MapPin size={15} />
-                    {pkg.destination}
-                  </span>
-                  <span
-                    style={{
-                      background: "var(--cloud)",
-                      padding: "4px 10px",
-                      borderRadius: 999,
-                      fontSize: 12,
-                      fontWeight: 650,
-                    }}
+        <div className="grid gap-5 sm:grid-cols-2">
+          {packages.map((pkg) => {
+            const photoVariant = resolveDestinationPhotoVariant(
+              pkg.destination,
+              pkg.states.join(" "),
+            );
+            return (
+              <article
+                key={pkg.id}
+                className="package card !m-0 flex flex-col justify-between overflow-hidden rounded-[24px] border border-[var(--line)] bg-[var(--glass-raised,var(--paper))] !p-0 text-[var(--ink)] shadow-[0_8px_32px_rgba(18,63,54,0.07)] transition hover:border-[var(--line-strong)]"
+              >
+                <div>
+                  <Link
+                    href={`/packages/${pkg.slug}`}
+                    className="relative block h-[176px] w-full overflow-hidden bg-[#123f36]"
                   >
-                    {pkg.durationDays}D / {pkg.durationNights}N
-                  </span>
-                </div>
-
-                <h2 style={{ marginTop: 10, marginBottom: 8 }}>
-                  <Link href={`/packages/${pkg.slug}`}>{pkg.title}</Link>
-                </h2>
-
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    flexWrap: "wrap",
-                    fontSize: 13,
-                    marginBottom: 12,
-                  }}
-                >
-                  <span style={{ fontWeight: 600 }}>{pkg.agent.name}</span>
-                  {pkg.agent.verified && (
-                    <span
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0"
+                      style={getDestinationBackdropStyle(photoVariant, "card")}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0"
                       style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 4,
-                        background: "var(--tint)",
-                        color: "var(--accent)",
-                        padding: "2px 8px",
-                        borderRadius: 999,
-                        fontSize: 12,
-                        fontWeight: 650,
+                        background:
+                          "linear-gradient(180deg, rgba(8,36,28,0.22) 0%, rgba(8,36,28,0.72) 100%)",
                       }}
-                    >
-                      <ShieldCheck size={13} />
-                      Verified
-                    </span>
-                  )}
-                  <span
-                    className="muted"
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 3,
-                    }}
-                  >
-                    <Star size={13} />
-                    {pkg.agent.ratingAvg.toFixed(1)}
-                  </span>
-                </div>
+                    />
+                    <div className="relative z-10 flex h-full flex-col justify-between p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        {pkg.agent.verified ? (
+                          <span className="pill inline-flex items-center gap-1 rounded-full border border-white/35 bg-[#123f36]/80 px-2.5 py-1 text-[11px] font-bold text-[#e8f7ee] backdrop-blur-md">
+                            <ShieldCheck className="h-3.5 w-3.5 text-[#b1e9d0]" />
+                            Verified Partner
+                          </span>
+                        ) : (
+                          <span className="pill rounded-full border border-white/25 bg-[#123f36]/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                            Local Operator
+                          </span>
+                        )}
+                        <span className="pill rounded-full border border-white/30 bg-white/18 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-md">
+                          {pkg.durationNights}N / {pkg.durationDays}D
+                        </span>
+                      </div>
 
-                <div
-                  style={{
-                    background: "var(--cloud)",
-                    padding: "10px 14px",
-                    borderRadius: 12,
-                    marginBottom: 12,
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "baseline",
-                    flexWrap: "wrap",
-                    gap: 6,
-                  }}
-                >
-                  <div>
-                    <strong style={{ fontSize: 22 }}>
-                      {formatInr(pkg.priceInrMinor)}
-                    </strong>{" "}
-                    <span className="muted" style={{ fontSize: 13 }}>
-                      {scopeLabel(pkg.priceScope)}
-                    </span>
-                  </div>
-                  <span className="muted" style={{ fontSize: 12 }}>
-                    {pkg.minPax}–{pkg.maxPax} pax
-                  </span>
-                </div>
+                      <span className="pill inline-flex w-fit items-center gap-1 rounded-xl border border-white/30 bg-[#123f36]/75 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-md">
+                        <MapPin className="h-3.5 w-3.5 text-[#b1e9d0]" />
+                        {pkg.destination}
+                      </span>
+                    </div>
+                  </Link>
 
-                {pkg.highlights.length > 0 && (
-                  <ul
-                    style={{
-                      listStyle: "none",
-                      padding: 0,
-                      margin: "0 0 10px",
-                      display: "grid",
-                      gap: 6,
-                      fontSize: 14,
-                    }}
-                  >
-                    {pkg.highlights.slice(0, 4).map((item) => (
-                      <li
-                        key={item}
-                        style={{
-                          display: "flex",
-                          alignItems: "flex-start",
-                          gap: 8,
-                        }}
+                  <div className="body space-y-3.5 p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-[var(--hint)]">
+                        {pkg.agent.name}
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-2)] px-2 py-0.5 font-semibold text-[var(--ink)]">
+                        <Star className="h-3 w-3 fill-current text-amber-500" />
+                        {pkg.agent.ratingAvg.toFixed(1)}
+                      </span>
+                    </div>
+
+                    <h2 className="!m-0 text-lg font-extrabold leading-snug tracking-tight text-[var(--ink)]">
+                      <Link
+                        href={`/packages/${pkg.slug}`}
+                        className="hover:text-[var(--primary,var(--accent-hover))]"
                       >
-                        <Check
-                          size={15}
-                          style={{
-                            color: "var(--accent)",
-                            flexShrink: 0,
-                            marginTop: 3,
-                          }}
-                        />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                        {pkg.title}
+                      </Link>
+                    </h2>
 
-                {pkg.bestMonths.length > 0 && (
-                  <div className="muted" style={{ fontSize: 12 }}>
-                    Best months: {formatMonths(pkg.bestMonths)}
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-2xl border border-[var(--line)] bg-[var(--surface-2)] px-3.5 py-2.5">
+                      <div className="price">
+                        <strong className="text-2xl font-extrabold tracking-tight text-[var(--ink)]">
+                          {formatInr(pkg.priceInrMinor)}
+                        </strong>{" "}
+                        <small className="text-xs font-medium text-[var(--hint)]">
+                          {scopeLabel(pkg.priceScope)}
+                        </small>
+                      </div>
+                      <span className="text-xs font-medium text-[var(--hint)]">
+                        {pkg.minPax}–{pkg.maxPax} pax
+                      </span>
+                    </div>
+
+                    {pkg.highlights.length > 0 && (
+                      <ul className="!m-0 grid list-none gap-1.5 !p-0 text-[13px] text-[var(--ink)]">
+                        {pkg.highlights.slice(0, 4).map((item) => (
+                          <li key={item} className="flex items-start gap-2">
+                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary,var(--accent))]" />
+                            <span className="leading-snug">{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {pkg.bestMonths.length > 0 && (
+                      <div className="text-xs text-[var(--hint)]">
+                        Best months: {formatMonths(pkg.bestMonths)}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
+                </div>
 
-              <div className="author" style={{ marginTop: 4 }}>
-                <span className="muted">
-                  {pkg.customizable ? "Customizable" : "Fixed departure"}
-                </span>
-                <Link
-                  href={`/packages/${pkg.slug}`}
-                  className="cta"
-                  style={{ padding: "8px 14px", fontSize: 13 }}
-                >
-                  View details →
-                </Link>
-              </div>
-            </article>
-          ))}
+                <div className="flex items-center justify-between gap-3 border-t border-[var(--line)] px-5 py-3.5">
+                  <span className="text-xs font-medium text-[var(--hint)]">
+                    {pkg.customizable ? "Customizable" : "Fixed departure"}
+                  </span>
+                  <Link
+                    href={`/packages/${pkg.slug}`}
+                    className="cta inline-flex items-center gap-1.5 !rounded-2xl !bg-[var(--primary,var(--accent))] !px-4 !py-2 !text-xs !font-bold !text-white shadow-sm transition hover:!brightness-95"
+                  >
+                    View package
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -475,6 +431,10 @@ export function PackageDetailView({
   const [submittedId, setSubmittedId] = useState("");
 
   const websiteHref = safeExternalUrl(pkg.agent.website);
+  const photoVariant = resolveDestinationPhotoVariant(
+    pkg.destination,
+    pkg.states.join(" "),
+  );
 
   async function submitInquiry(e: FormEvent) {
     e.preventDefault();
@@ -498,288 +458,224 @@ export function PackageDetailView({
   }
 
   return (
-    <>
-      <div style={{ marginBottom: 14 }}>
-        <Link href="/packages" className="muted">
+    <div className="space-y-5">
+      <div>
+        <Link
+          href="/packages"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--hint)] hover:text-[var(--ink)]"
+        >
           ← All verified packages
         </Link>
       </div>
 
-      <section className="box">
-        <div
-          style={{
-            display: "flex",
-            gap: 10,
-            flexWrap: "wrap",
-            alignItems: "center",
-            marginBottom: 8,
-          }}
-        >
-          <span className="place" style={{ margin: 0 }}>
-            <MapPin size={15} />
-            {pkg.destination}
-            {pkg.states.length > 0 ? ` · ${pkg.states.join(", ")}` : ""}
-          </span>
-          <span
+      <section className="overflow-hidden rounded-[24px] border border-[var(--line)] bg-[var(--glass-raised,var(--paper))] shadow-[0_8px_32px_rgba(18,63,54,0.08)]">
+        <div className="relative isolate overflow-hidden bg-[#123f36] p-6 text-white sm:p-8">
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 ${
+              photoVariant === "unknown"
+                ? ""
+                : "bg-[length:auto_200%] sm:bg-[length:200%_auto]"
+            }`}
+            style={getDestinationBackdropStyle(photoVariant, "hero")}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
             style={{
-              background: "var(--cloud)",
-              padding: "4px 10px",
-              borderRadius: 999,
-              fontSize: 13,
-              fontWeight: 600,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 5,
+              background:
+                "linear-gradient(95deg, rgba(5,33,25,0.90) 0%, rgba(5,33,25,0.68) 55%, rgba(5,33,25,0.35) 100%)",
             }}
-          >
-            <Clock size={14} />
-            {pkg.durationDays} Days / {pkg.durationNights} Nights
-          </span>
-          {pkg.customizable && (
-            <span
-              style={{
-                background: "var(--tint)",
-                color: "var(--accent)",
-                padding: "4px 10px",
-                borderRadius: 999,
-                fontSize: 13,
-                fontWeight: 600,
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 5,
-              }}
-            >
-              <Sparkles size={14} />
-              Customizable
-            </span>
-          )}
+          />
+          <div className="relative z-10 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="pill inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-[#123f36]/80 px-3 py-1 text-xs font-bold text-[#e8f7ee] backdrop-blur-md">
+                <MapPin className="h-3.5 w-3.5 text-[#b1e9d0]" />
+                {pkg.destination}
+                {pkg.states.length > 0 ? ` · ${pkg.states.join(", ")}` : ""}
+              </span>
+              <span className="pill inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
+                <Clock className="h-3.5 w-3.5" />
+                {pkg.durationNights}N / {pkg.durationDays}D
+              </span>
+              {pkg.customizable && (
+                <span className="pill inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs font-semibold text-[#e2f2e9] backdrop-blur-md">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Customizable
+                </span>
+              )}
+            </div>
+            <h1 className="!m-0 !font-sans text-2xl font-extrabold tracking-tight !text-white sm:text-3xl">
+              {pkg.title}
+            </h1>
+          </div>
         </div>
 
-        <h1 style={{ marginBottom: 12 }}>{pkg.title}</h1>
+        <div className="space-y-5 p-5 sm:p-6">
+          <div className="facts grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="fact rounded-2xl border border-[var(--line)] bg-[var(--surface-2)] p-4">
+              <div className="sub text-xs font-medium text-[var(--hint)]">
+                Package price
+              </div>
+              <strong className="mt-1 block text-2xl font-extrabold tracking-tight text-[var(--ink)]">
+                {formatInr(pkg.priceInrMinor)}
+              </strong>
+              <span className="text-xs text-[var(--hint)]">
+                {scopeLabel(pkg.priceScope)}
+              </span>
+            </div>
 
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 20,
-            alignItems: "center",
-            padding: "14px 16px",
-            background: "var(--cloud)",
-            borderRadius: 14,
-            marginBottom: 18,
-          }}
-        >
-          <div>
-            <strong style={{ fontSize: 28 }}>
-              {formatInr(pkg.priceInrMinor)}
-            </strong>{" "}
-            <span className="muted">{scopeLabel(pkg.priceScope)}</span>
+            <div className="fact rounded-2xl border border-[var(--line)] bg-[var(--surface-2)] p-4">
+              <div className="sub flex items-center gap-1.5 text-xs font-medium text-[var(--hint)]">
+                <Users className="h-3.5 w-3.5" />
+                Group &amp; duration
+              </div>
+              <strong className="mt-1 block text-lg font-bold text-[var(--ink)]">
+                {pkg.minPax}–{pkg.maxPax} travellers
+              </strong>
+              <span className="text-xs text-[var(--hint)]">
+                {pkg.durationDays} Days / {pkg.durationNights} Nights
+              </span>
+            </div>
+
+            <div className="fact rounded-2xl border border-[var(--line)] bg-[var(--surface-2)] p-4">
+              <div className="sub flex items-center gap-1.5 text-xs font-medium text-[var(--hint)]">
+                <Calendar className="h-3.5 w-3.5" />
+                Best season
+              </div>
+              <strong className="mt-1 block text-lg font-bold text-[var(--ink)]">
+                {pkg.bestMonths.length
+                  ? formatMonths(pkg.bestMonths)
+                  : "Year-round"}
+              </strong>
+              <span className="text-xs text-[var(--hint)]">
+                {pkg.agent.name}
+              </span>
+            </div>
           </div>
-          <div
-            className="muted"
-            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-          >
-            <Users size={16} />
-            {pkg.minPax}–{pkg.maxPax} travellers
-          </div>
-          {pkg.bestMonths.length > 0 && (
-            <div
-              className="muted"
-              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-            >
-              <Calendar size={16} />
-              Best: {formatMonths(pkg.bestMonths)}
+
+          {pkg.highlights.length > 0 && (
+            <div>
+              <h2 className="!mt-0 !mb-3 text-base font-bold text-[var(--ink)]">
+                Trip highlights
+              </h2>
+              <ul className="!m-0 grid list-none gap-2 !p-0 sm:grid-cols-2">
+                {pkg.highlights.map((h) => (
+                  <li
+                    key={h}
+                    className="flex items-start gap-2 rounded-xl border border-[var(--line)]/70 bg-[var(--surface-2)]/60 px-3 py-2 text-sm text-[var(--ink)]"
+                  >
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary,var(--accent))]" />
+                    <span>{h}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </div>
-
-        {pkg.highlights.length > 0 && (
-          <div>
-            <h2>Trip highlights</h2>
-            <ul
-              style={{
-                listStyle: "none",
-                padding: 0,
-                display: "grid",
-                gap: 8,
-                gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))",
-              }}
-            >
-              {pkg.highlights.map((h) => (
-                <li
-                  key={h}
-                  style={{ display: "flex", alignItems: "flex-start", gap: 8 }}
-                >
-                  <Check
-                    size={16}
-                    style={{
-                      color: "var(--accent)",
-                      flexShrink: 0,
-                      marginTop: 3,
-                    }}
-                  />
-                  <span>{h}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
       </section>
 
       {pkg.itinerarySummary.length > 0 && (
-        <section className="box">
-          <h2>Day-by-day itinerary</h2>
-          <div style={{ display: "grid", gap: 14, marginTop: 12 }}>
+        <section className="rich rounded-[24px] border border-[var(--line)] bg-[var(--glass-raised,var(--paper))] p-5 shadow-sm sm:p-6">
+          <h2 className="!mt-0 !mb-4 text-lg font-bold text-[var(--ink)]">
+            Day-by-day itinerary
+          </h2>
+          <div className="timeline grid gap-4">
             {pkg.itinerarySummary.map((day) => (
               <div
                 key={`${day.day}-${day.title}`}
-                style={{
-                  borderLeft: "3px solid var(--accent)",
-                  paddingLeft: 14,
-                }}
+                className="day flex items-start gap-3.5"
               >
-                <div style={{ fontWeight: 700 }}>
-                  Day {day.day}: {day.title}
+                <span className="daynum grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--mint,var(--tint))] text-sm font-extrabold text-[var(--ink)]">
+                  D{day.day}
+                </span>
+                <div className="content min-w-0 flex-1 border-b border-[var(--line)]/70 pb-3.5 last:border-b-0 last:pb-0">
+                  <h3 className="!m-0 !normal-case !tracking-tight text-sm font-bold !text-[var(--ink)]">
+                    {day.title}
+                  </h3>
+                  <p className="!m-0 mt-1 text-sm leading-relaxed text-[var(--hint)]">
+                    {day.details}
+                  </p>
                 </div>
-                <p style={{ margin: "4px 0 0" }}>{day.details}</p>
               </div>
             ))}
           </div>
         </section>
       )}
 
-      <section
-        className="box"
-        style={{
-          display: "grid",
-          gap: 24,
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))",
-        }}
-      >
-        <div>
-          <h2>Inclusions</h2>
-          <ul
-            style={{
-              listStyle: "none",
-              padding: 0,
-              display: "grid",
-              gap: 8,
-            }}
-          >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <section className="rich rounded-[24px] border border-[var(--line)] bg-[var(--glass-raised,var(--paper))] p-5 shadow-sm sm:p-6">
+          <h2 className="!mt-0 !mb-3 text-base font-bold text-[var(--ink)]">
+            Inclusions
+          </h2>
+          <ul className="!m-0 grid list-none gap-2.5 !p-0 text-sm">
             {pkg.inclusions.map((inc) => (
-              <li
-                key={inc}
-                style={{ display: "flex", alignItems: "flex-start", gap: 8 }}
-              >
-                <CheckCircle2
-                  size={16}
-                  style={{
-                    color: "var(--accent)",
-                    flexShrink: 0,
-                    marginTop: 3,
-                  }}
-                />
+              <li key={inc} className="flex items-start gap-2.5">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary,var(--accent))]" />
                 <span>{inc}</span>
               </li>
             ))}
           </ul>
-        </div>
-        <div>
-          <h2>Exclusions</h2>
-          <ul
-            style={{
-              listStyle: "none",
-              padding: 0,
-              display: "grid",
-              gap: 8,
-            }}
-          >
+        </section>
+
+        <section className="rich rounded-[24px] border border-[var(--line)] bg-[var(--glass-raised,var(--paper))] p-5 shadow-sm sm:p-6">
+          <h2 className="!mt-0 !mb-3 text-base font-bold text-[var(--ink)]">
+            Exclusions
+          </h2>
+          <ul className="!m-0 grid list-none gap-2.5 !p-0 text-sm">
             {pkg.exclusions.map((exc) => (
-              <li
-                key={exc}
-                style={{ display: "flex", alignItems: "flex-start", gap: 8 }}
-              >
-                <XCircle
-                  size={16}
-                  style={{
-                    color: "var(--danger-text)",
-                    flexShrink: 0,
-                    marginTop: 3,
-                  }}
-                />
+              <li key={exc} className="flex items-start gap-2.5">
+                <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--danger-text)]" />
                 <span>{exc}</span>
               </li>
             ))}
           </ul>
-        </div>
-      </section>
+        </section>
+      </div>
 
-      <section className="box">
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 10,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <h2 style={{ margin: 0 }}>{pkg.agent.name}</h2>
+      <section className="rich rounded-[24px] border border-[var(--line)] bg-[var(--glass-raised,var(--paper))] p-5 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="!m-0 text-lg font-bold text-[var(--ink)]">
+              {pkg.agent.name}
+            </h2>
             {pkg.agent.verified && (
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 4,
-                  background: "var(--tint)",
-                  color: "var(--accent)",
-                  padding: "4px 10px",
-                  borderRadius: 999,
-                  fontSize: 13,
-                  fontWeight: 650,
-                }}
-              >
-                <ShieldCheck size={14} />
+              <span className="pill inline-flex items-center gap-1 rounded-full bg-[var(--mint,var(--tint))] px-2.5 py-1 text-xs font-semibold text-[var(--badge-emerald-ink)]">
+                <ShieldCheck className="h-3.5 w-3.5" />
                 Verified Partner
               </span>
             )}
           </div>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-            <Star size={15} />
-            <strong>{pkg.agent.ratingAvg.toFixed(1)}</strong> / 5.0
+          <span className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--ink)]">
+            <Star className="h-4 w-4 fill-current text-amber-500" />
+            <strong>{pkg.agent.ratingAvg.toFixed(1)}</strong>
+            <span className="text-[var(--hint)]">/ 5.0</span>
           </span>
         </div>
 
-        <p style={{ marginTop: 8 }}>
-          Based in <strong>{pkg.agent.city}</strong> · Covers{" "}
-          {pkg.agent.statesCovered.join(", ")}
+        <p className="!m-0 mt-2.5 text-sm text-[var(--hint)]">
+          Based in <strong className="text-[var(--ink)]">{pkg.agent.city}</strong>{" "}
+          · Covers {pkg.agent.statesCovered.join(", ")}
         </p>
-        {pkg.agent.bio && <p>{pkg.agent.bio}</p>}
+        {pkg.agent.bio && (
+          <p className="!m-0 mt-2 text-sm leading-relaxed text-[var(--ink)]">
+            {pkg.agent.bio}
+          </p>
+        )}
 
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 16,
-            marginTop: 12,
-            fontSize: 14,
-          }}
-        >
+        <div className="mt-3.5 flex flex-wrap gap-4 text-sm text-[var(--ink)]">
           {pkg.agent.whatsapp && (
-            <span
-              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-            >
-              <Phone size={15} />
+            <span className="inline-flex items-center gap-1.5">
+              <Phone className="h-4 w-4 text-[var(--primary,var(--accent))]" />
               WhatsApp: {pkg.agent.whatsapp}
             </span>
           )}
           {pkg.agent.email && (
             <a
               href={`mailto:${pkg.agent.email}`}
-              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+              className="inline-flex items-center gap-1.5 hover:underline"
             >
-              <Mail size={15} />
+              <Mail className="h-4 w-4 text-[var(--primary,var(--accent))]" />
               {pkg.agent.email}
             </a>
           )}
@@ -788,53 +684,50 @@ export function PackageDetailView({
               href={websiteHref}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+              className="inline-flex items-center gap-1.5 hover:underline"
             >
-              <Globe size={15} />
+              <Globe className="h-4 w-4 text-[var(--primary,var(--accent))]" />
               Website ↗
             </a>
           )}
         </div>
       </section>
 
-      <section className="box" id="request-quote">
-        <h2>Request Callback / Quote</h2>
-        <p>
+      <section
+        id="request-quote"
+        className="rounded-[24px] border border-[var(--line)] bg-[var(--glass-base,var(--paper))] p-5 shadow-[0_8px_32px_rgba(18,63,54,0.08)] backdrop-blur-xl sm:p-6"
+      >
+        <h2 className="!mt-0 !mb-1.5 text-lg font-bold text-[var(--ink)]">
+          Request Callback / Quote
+        </h2>
+        <p className="!m-0 text-sm text-[var(--hint)]">
           Share your departure city and travel window. {pkg.agent.name} will
           respond with availability and a customized quote.
         </p>
 
         {!isSignedIn ? (
-          <div style={{ marginTop: 14 }}>
+          <div className="mt-4">
             <Link
               href={`/login?next=${encodeURIComponent(`/packages/${pkg.slug}`)}`}
-              className="cta"
+              className="cta !rounded-2xl !bg-[var(--primary,var(--accent))] !text-white"
             >
               Sign in to request a quote
             </Link>
           </div>
         ) : submittedId ? (
-          <div
-            style={{
-              background: "var(--tint)",
-              color: "var(--accent)",
-              padding: 18,
-              borderRadius: 14,
-              marginTop: 12,
-            }}
-          >
+          <div className="mt-4 rounded-2xl border border-[var(--badge-emerald-border)] bg-[var(--mint,var(--tint))] p-4 text-[var(--badge-emerald-ink)]">
             <strong>Quote request sent!</strong>
-            <div style={{ marginTop: 6, fontSize: 14 }}>
+            <div className="mt-1.5 text-sm">
               Reference ID: <code>{submittedId}</code>. You can track your
               request status on the{" "}
-              <Link href="/packages" style={{ textDecoration: "underline" }}>
+              <Link href="/packages" className="font-semibold underline">
                 packages page
               </Link>
               .
             </div>
           </div>
         ) : (
-          <form className="fields" onSubmit={submitInquiry}>
+          <form className="fields !mb-0 mt-4" onSubmit={submitInquiry}>
             <label>
               Origin City *
               <input
@@ -878,7 +771,7 @@ export function PackageDetailView({
                 placeholder="Optional"
               />
             </label>
-            <label style={{ gridColumn: "1 / -1" }}>
+            <label className="col-span-full">
               Notes / Customization Requests
               <textarea
                 name="notes"
@@ -888,18 +781,22 @@ export function PackageDetailView({
               />
             </label>
             {error && (
-              <p role="alert" style={{ gridColumn: "1 / -1", margin: 0 }}>
+              <p role="alert" className="col-span-full !m-0 text-sm text-[var(--danger-text)]">
                 {error}
               </p>
             )}
             <div>
-              <button type="submit" className="cta" disabled={busy}>
+              <button
+                type="submit"
+                className="cta !rounded-2xl !bg-[var(--primary,var(--accent))] !px-5 !py-2.5 !text-sm !font-bold !text-white shadow-sm"
+                disabled={busy}
+              >
                 {busy ? "Sending request…" : "Request Callback / Quote"}
               </button>
             </div>
           </form>
         )}
       </section>
-    </>
+    </div>
   );
 }

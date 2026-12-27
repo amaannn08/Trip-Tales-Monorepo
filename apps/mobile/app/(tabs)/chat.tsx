@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Keyboard,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -38,7 +39,21 @@ export default function ChatScreen() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const listRef = useRef<FlatList<ChatMessage>>(null);
+
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent =
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const s1 = Keyboard.addListener(showEvent, () => setKeyboardOpen(true));
+    const s2 = Keyboard.addListener(hideEvent, () => setKeyboardOpen(false));
+    return () => {
+      s1.remove();
+      s2.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof q === "string" && q.trim()) {
@@ -269,33 +284,40 @@ export default function ChatScreen() {
           />
         )}
 
-        <View style={s.composer}>
-          <TextInput
-            style={s.input}
-            value={input}
-            onChangeText={setInput}
-            placeholder="Delhi se 4 din Sikkim budget?"
-            placeholderTextColor={theme.colors.muted}
-            multiline
-            maxLength={2000}
-            editable={!sending}
-          />
-          <Pressable
-            disabled={sending || !input.trim()}
-            onPress={() => void sendMessage(input)}
-            android_ripple={{ color: theme.colors.ripple }}
-            accessibilityLabel="Send message"
-            style={[
-              s.sendBtn,
-              (sending || !input.trim()) && { opacity: 0.45 },
-            ]}
-          >
-            {sending ? (
-              <ActivityIndicator size="small" color={theme.colors.accentText} />
-            ) : (
-              <Ionicons name="send" size={18} color={theme.colors.accentText} />
-            )}
-          </Pressable>
+        <View
+          style={[
+            s.composerWrap,
+            { paddingBottom: keyboardOpen ? 10 : 88 },
+          ]}
+        >
+          <View style={s.composer}>
+            <TextInput
+              style={s.input}
+              value={input}
+              onChangeText={setInput}
+              placeholder="Delhi se 4 din Sikkim budget?"
+              placeholderTextColor={theme.colors.muted}
+              multiline
+              maxLength={2000}
+              editable={!sending}
+            />
+            <Pressable
+              disabled={sending || !input.trim()}
+              onPress={() => void sendMessage(input)}
+              android_ripple={{ color: theme.colors.ripple }}
+              accessibilityLabel="Send message"
+              style={[
+                s.sendBtn,
+                (sending || !input.trim()) && { opacity: 0.45 },
+              ]}
+            >
+              {sending ? (
+                <ActivityIndicator size="small" color={theme.colors.accentText} />
+              ) : (
+                <Ionicons name="send" size={18} color={theme.colors.accentText} />
+              )}
+            </Pressable>
+          </View>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -330,15 +352,15 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: theme.colors.accentTint,
+    backgroundColor: theme.colors.mint,
     borderColor: theme.colors.accentBorder,
     borderWidth: 1,
     borderRadius: theme.radius.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
   },
   newChatText: {
-    color: theme.colors.accentHover,
+    color: theme.colors.forest,
     fontSize: 13,
     fontWeight: "700",
   },
@@ -353,16 +375,16 @@ const s = StyleSheet.create({
   },
   roomPill: {
     maxWidth: 180,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
     borderRadius: theme.radius.pill,
     backgroundColor: theme.colors.card,
     borderWidth: 1,
     borderColor: theme.colors.border,
   },
   roomPillActive: {
-    borderColor: theme.colors.accent,
-    backgroundColor: theme.colors.accentTint,
+    borderColor: theme.colors.sea,
+    backgroundColor: theme.colors.mint,
   },
   roomText: {
     color: theme.colors.muted,
@@ -370,19 +392,26 @@ const s = StyleSheet.create({
     fontWeight: "600",
   },
   roomTextActive: {
-    color: theme.colors.accentHover,
+    color: theme.colors.forest,
+    fontWeight: "700",
   },
   authCard: {
     flex: 1,
     margin: theme.spacing.lg,
+    marginBottom: 96,
     backgroundColor: theme.colors.card,
-    borderRadius: theme.radius.lg,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: theme.colors.border,
     padding: theme.spacing.xxl,
     alignItems: "center",
     justifyContent: "center",
     gap: 12,
+    shadowColor: theme.colors.forest,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
+    elevation: 2,
   },
   authTitle: {
     color: theme.colors.text,
@@ -397,10 +426,10 @@ const s = StyleSheet.create({
     textAlign: "center",
   },
   primaryBtn: {
-    backgroundColor: theme.colors.accent,
-    borderRadius: theme.radius.pill,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
+    backgroundColor: theme.colors.forest,
+    borderRadius: 16,
+    paddingHorizontal: 22,
+    paddingVertical: 13,
     marginTop: 6,
   },
   primaryBtnText: {
@@ -410,7 +439,7 @@ const s = StyleSheet.create({
   },
   messagesContent: {
     padding: theme.spacing.lg,
-    gap: 12,
+    gap: 14,
     paddingBottom: 24,
   },
   starterWrap: {
@@ -419,8 +448,9 @@ const s = StyleSheet.create({
   },
   starterHeading: {
     color: theme.colors.text,
-    fontSize: 18,
-    fontWeight: "700",
+    fontSize: 19,
+    fontWeight: "800",
+    letterSpacing: -0.3,
   },
   starterSub: {
     color: theme.colors.muted,
@@ -434,12 +464,17 @@ const s = StyleSheet.create({
   starterChip: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 12,
     backgroundColor: theme.colors.card,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
-    padding: 14,
+    borderRadius: 20,
+    padding: 15,
+    shadowColor: theme.colors.forest,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    elevation: 1,
   },
   starterText: {
     color: theme.colors.text,
@@ -448,14 +483,15 @@ const s = StyleSheet.create({
     flex: 1,
   },
   bubble: {
-    borderRadius: theme.radius.lg,
-    padding: 14,
+    borderRadius: 22,
+    padding: 15,
     borderWidth: 1,
     gap: 6,
   },
   userBubble: {
-    backgroundColor: theme.colors.accentTint,
+    backgroundColor: theme.colors.mint,
     borderColor: theme.colors.accentBorder,
+    borderBottomRightRadius: 6,
     alignSelf: "flex-end",
     maxWidth: "88%",
   },
@@ -463,13 +499,18 @@ const s = StyleSheet.create({
     backgroundColor: theme.colors.card,
     borderColor: theme.colors.border,
     alignSelf: "stretch",
+    shadowColor: theme.colors.forest,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 1,
   },
   roleLabel: {
     color: theme.colors.muted,
-    fontSize: 11.5,
+    fontSize: 11,
     fontWeight: "700",
     textTransform: "uppercase",
-    letterSpacing: 0.5,
+    letterSpacing: 0.6,
   },
   bodyText: {
     color: theme.colors.text,
@@ -483,46 +524,54 @@ const s = StyleSheet.create({
     marginTop: 6,
   },
   sourceChip: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.mint,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.accentBorder,
     borderRadius: theme.radius.pill,
     paddingHorizontal: 10,
     paddingVertical: 5,
     maxWidth: "100%",
   },
   sourceText: {
-    color: theme.colors.accentHover,
+    color: theme.colors.forest,
     fontSize: 12,
     fontWeight: "600",
+  },
+  composerWrap: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: 8,
+    backgroundColor: theme.colors.bg,
   },
   composer: {
     flexDirection: "row",
     alignItems: "flex-end",
     gap: 8,
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
     backgroundColor: theme.colors.card,
+    shadowColor: theme.colors.forest,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.07,
+    shadowRadius: 12,
+    elevation: 3,
   },
   input: {
     flex: 1,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    backgroundColor: "transparent",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     color: theme.colors.text,
     fontSize: 15,
     maxHeight: 110,
   },
   sendBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: theme.colors.accent,
+    width: 42,
+    height: 42,
+    borderRadius: 16,
+    backgroundColor: theme.colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
