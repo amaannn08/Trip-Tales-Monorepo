@@ -14,7 +14,6 @@ permissions:
 jobs:
   ota-update:
     runs-on: ubuntu-latest
-    if: ${{ secrets.EXPO_TOKEN != '' }}
     defaults:
       run:
         working-directory: apps/mobile
@@ -44,4 +43,9 @@ jobs:
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
           EXPO_PROJECT_ID: ${{ secrets.EXPO_PROJECT_ID }}
-        run: npx eas-cli update --branch preview --auto --non-interactive
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "EXPO_TOKEN not set; skipping OTA update."
+            exit 0
+          fi
+          npx eas-cli update --branch preview --auto --non-interactive
