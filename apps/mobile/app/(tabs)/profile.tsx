@@ -203,7 +203,10 @@ export default function ProfileScreen() {
     if (!loginEmail.trim()) return;
     setBusy(true);
     try {
-      const { error } = await auth.signInWithOtp({ email: loginEmail.trim() });
+      const { error } = await auth.signInWithOtp({
+        email: loginEmail.trim(),
+        options: { emailRedirectTo: "triptales://auth/callback" },
+      });
       if (error) throw error;
       setSent(true);
     } catch (err) {
@@ -257,11 +260,11 @@ export default function ProfileScreen() {
                   size={20}
                   color={theme.colors.accent}
                 />
-                <Text style={s.cardTitle}>Sign in with Email OTP</Text>
+                <Text style={s.cardTitle}>Sign in with Email</Text>
               </View>
               <Text style={s.muted}>
-                No passwords needed. Enter your email to publish stories, ask AI,
-                sync offline trips &amp; track package quotes.
+                No passwords needed. We&apos;ll send a sign-in link to your
+                email so you can publish stories, ask AI &amp; save trips.
               </Text>
               <TextInput
                 style={s.input}
@@ -274,15 +277,21 @@ export default function ProfileScreen() {
                 editable={!sent && !busy}
               />
               {sent ? (
-                <TextInput
-                  style={s.input}
-                  value={otp}
-                  onChangeText={setOtp}
-                  placeholder="6-digit verification code"
-                  placeholderTextColor={theme.colors.muted}
-                  keyboardType="number-pad"
-                  maxLength={8}
-                />
+                <>
+                  <Text style={s.muted}>
+                    Tap the sign-in link in your email, or enter the 6-digit
+                    code if your email includes one:
+                  </Text>
+                  <TextInput
+                    style={s.input}
+                    value={otp}
+                    onChangeText={setOtp}
+                    placeholder="6-digit verification code (optional)"
+                    placeholderTextColor={theme.colors.muted}
+                    keyboardType="number-pad"
+                    maxLength={8}
+                  />
+                </>
               ) : null}
               <Pressable
                 disabled={busy}
@@ -294,7 +303,7 @@ export default function ProfileScreen() {
                   <ActivityIndicator color={theme.colors.accentText} />
                 ) : (
                   <Text style={s.primaryText}>
-                    {sent ? "Verify Code" : "Send Login Code"}
+                    {sent ? "Verify Code" : "Send Sign-in Email"}
                   </Text>
                 )}
               </Pressable>

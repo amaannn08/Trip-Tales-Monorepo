@@ -79,8 +79,9 @@ export function Login({
       <p>
         {sent ? (
           <>
-            Enter the six-digit code sent to <strong>{email}</strong>. It
-            expires in 10 minutes.
+            We sent a sign-in link to <strong>{email}</strong>. Click the link
+            in your email to sign in, or enter a 6-digit code if your email
+            includes one.
           </>
         ) : (
           "Sign in or create an account to share your travels."
@@ -161,7 +162,7 @@ export function Login({
           </Button>
         </div>
       ) : (
-        <small>We’ll email you a one-time sign-in code.</small>
+        <small>We’ll email you a magic sign-in link (or 6-digit code).</small>
       )}
     </>
   );
